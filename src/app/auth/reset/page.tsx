@@ -7,6 +7,7 @@
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { ResetPasswordForm } from '@/screens/account/AccountForms'
 import { resetLinkRefusal } from '@/server/auth/accounts'
@@ -17,7 +18,7 @@ import { getLang } from '@/server/session'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="form" />}>
       <Reset />
     </Suspense>
   )

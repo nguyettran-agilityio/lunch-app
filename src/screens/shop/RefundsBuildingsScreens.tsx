@@ -338,7 +338,8 @@ function BuildingCard({ building: b, decline, onGone }: { building: Building; de
             {decline && <DeclineButton building={b} />}
           </>
         ) : (
-          <Button variant="secondary" disabled={pending} onClick={send}>
+          // The field is empty at first and after a save: Save is dimmed until a time is typed (BR-31b, B82).
+          <Button variant="secondary" disabled={pending || time.trim() === ''} onClick={send}>
             {m.buildings.save}
           </Button>
         )}

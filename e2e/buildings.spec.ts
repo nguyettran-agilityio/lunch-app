@@ -149,6 +149,9 @@ test('AC243 AC246 AC251 L4 L7 L12 approving merges the pending buildings of the 
   const lan = await proposer(browser, 'bd-ba1', 'Tòa E2E Ba', true)
   const minh = await proposer(browser, 'bd-ba2', 'tòa e2e ba', true)
   const vy = await proposer(browser, 'bd-ba3', ' Tòa E2E Ba ', false)
+  // Minh's profile is open with his pending Tòa ABC before the approval (AC251).
+  await minh.page.goto('/profile')
+  await expect(minh.page.locator('#field-name:visible')).toHaveValue('Khách bd-ba2')
   await asShop(page)
   await page.goto('/shop/buildings')
   const pending = section(page, b.pending)
@@ -170,16 +173,24 @@ test('AC243 AC246 AC251 L4 L7 L12 approving merges the pending buildings of the 
   await tap(page, lanCard.getByRole('button', { name: b.approve }))
   await expect(section(page, b.pending).locator('[data-building]', { hasText: /e2e ba/i })).toHaveCount(0)
   await expect(section(page, b.approved).locator('[data-building="Tòa E2E Ba"]')).toHaveCount(1)
-  // The other device approves Minh's card, merged meanwhile (AC251).
+  // Minh's default moved to the approved one (AC251).
+  const minhProfile = await (await minh.page.request.get(`/test/profile?email=${encodeURIComponent(minh.email)}`)).json()
+  const lanProfile = await (await lan.page.request.get(`/test/profile?email=${encodeURIComponent(lan.email)}`)).json()
+  expect(minhProfile.buildingId).toBe(lanProfile.buildingId)
+  // Minh, still on his profile, changes his name and saves: "Required", the new list, nothing saved (AC251, CN-86).
+  await minh.page.locator('#field-name:visible').fill('Minh Trần')
+  await saveProfile(minh.page)
+  await expect(fieldError(minh.page, 'buildingId')).toHaveText(/Bắt buộc/)
+  await expect(minh.page.locator('#field-buildingId:visible option', { hasText: /e2e ba/i })).toHaveText([/^Tòa E2E Ba · 11:30$/])
+  const minhAfter = await (await minh.page.request.get(`/test/profile?email=${encodeURIComponent(minh.email)}`)).json()
+  expect(minhAfter.name).toBe(minhProfile.name)
+  // Then the other device approves Minh's card, merged meanwhile (AC251).
   const minhCard = by(other, 'bd-ba2')
   await minhCard.getByLabel(b.deliveryTime).fill('1200')
   await tap(other, minhCard.getByRole('button', { name: b.approve }))
   await expect(other.getByRole('alert').filter({ hasText: messages.vi.errors.buildingGone })).toBeVisible()
   await expect(by(other, 'bd-ba2')).toHaveCount(0)
-  // Minh's default moved; Vy, still on the profile with her merged building, gets "Required" (AC251).
-  const minhProfile = await (await minh.page.request.get(`/test/profile?email=${encodeURIComponent(minh.email)}`)).json()
-  const lanProfile = await (await lan.page.request.get(`/test/profile?email=${encodeURIComponent(lan.email)}`)).json()
-  expect(minhProfile.buildingId).toBe(lanProfile.buildingId)
+  // Vy, still on the profile with her merged building, gets "Required" too.
   await saveProfile(vy.page)
   await expect(fieldError(vy.page, 'buildingId')).toHaveText(/Bắt buộc/)
   await expect(vy.page.locator('#field-buildingId:visible option', { hasText: /e2e ba/i })).toHaveText([/^Tòa E2E Ba · 11:30$/])

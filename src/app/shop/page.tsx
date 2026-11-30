@@ -2,6 +2,7 @@
 // the link to the prototype. A customer who opens it is sent to / (CN-68), by proxy.ts and here.
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { messages } from '@/domain/i18n'
 import { shopUser } from '@/server/shop-page'
@@ -9,7 +10,7 @@ import { getLang } from '@/server/session'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="shop-home" />}>
       <ShopHome />
     </Suspense>
   )

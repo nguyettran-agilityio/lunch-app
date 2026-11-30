@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { isProfileComplete } from '@/domain/account'
 import { ProfileForm } from '@/screens/account/ProfileForm'
@@ -20,7 +21,7 @@ import { getLang } from '@/server/session'
 
 export default function Page({ searchParams }: PageProps<'/profile'>) {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="form" />}>
       <Profile searchParams={searchParams} />
     </Suspense>
   )

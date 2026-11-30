@@ -3,6 +3,7 @@
 // cutoff shows 09:30 until the shop saves another (AC224); the bank fields are empty until then.
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { SettingsScreen } from '@/screens/shop/SettingsScreen'
 import { now } from '@/server/clock'
@@ -13,7 +14,7 @@ import { shopUser } from '@/server/shop-page'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="form" />}>
       <Settings />
     </Suspense>
   )

@@ -159,8 +159,11 @@ test('AC18 AC29 AC58 AC252 Q19 D14 R1 UI-1 UI-2 U1 the "Done when" of M2: the sh
   await asShop(page)
   await page.goto('/shop/rules')
   await page.locator('#rules-base-price').fill('35.000')
-  await tap(page, 'Lưu')
-  await expect(page.getByRole('status')).toContainText('Đã lưu')
+  // Save is dimmed when the base price is already 35.000 (BR-31b).
+  if (await page.getByRole('button', { name: 'Lưu', exact: true }).isEnabled()) {
+    await tap(page, 'Lưu')
+    await expect(page.getByRole('status')).toContainText('Đã lưu')
+  }
   // Six dishes: a photo, a drawing, neither; three build-your-own ones, one of them also a ready meal.
   await addDish(page, { name: 'TĐ Cơm gà', price: '40.000', photo: true })
   await addDish(page, { name: 'TĐ Bún bò', price: '45.000', drawing: 'Bún bò', nameEn: 'TD Hue beef noodles' })

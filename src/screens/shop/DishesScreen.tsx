@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { DishArt, drawnDishes } from '@/components/art'
 import { mayBeImage, shrinkToJpeg, toDrawable } from '@/components/photo'
 import { Badge, Button, Notice, PageTitle, cx } from '@/components/ui'
+import { useUnchanged } from '@/components/useUnchanged'
 import { dishOrder, formatWhole, type DishErrors, type DishField, type DishInput, type SetupError } from '@/domain/dishes'
 import { messages, money } from '@/domain/i18n'
 import type { Dish, DishGroup, Lang } from '@/domain/types'
@@ -147,6 +148,14 @@ function DishForm({
   const [pending, start] = useTransition()
   const top = useRef<HTMLElement>(null)
   const noGroups = groups.length === 0
+  const shown = withoutEdited(errors, edited)
+  // Save is dimmed while a dish being edited is as saved; a new dish has nothing saved, and a
+  // message still shown keeps it lit (BR-31b, B82).
+  const { unchanged } = useUnchanged(
+    JSON.stringify([name, description, nameEn, descriptionEn, fixed, price, component, groupId, surcharge, drawing, photo]),
+    dish !== null,
+    photoError !== null || Object.values(shown).some(Boolean),
+  )
 
   useEffect(() => {
     top.current?.scrollIntoView({ block: 'nearest' })
@@ -158,7 +167,6 @@ function DishForm({
       set(v)
       setEdited((e) => new Set(e).add(field))
     }
-  const shown = withoutEdited(errors, edited)
 
   async function pick(file: File) {
     setPhotoError(null)
@@ -404,7 +412,7 @@ function DishForm({
         </fieldset>
 
         <div className="flex flex-wrap gap-2">
-          <Button onClick={save} disabled={pending || uploading}>
+          <Button onClick={save} disabled={pending || uploading || unchanged}>
             {s.save}
           </Button>
           <Button variant="ghost" onClick={() => onClose(false)} disabled={pending}>

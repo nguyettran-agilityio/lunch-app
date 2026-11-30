@@ -143,13 +143,15 @@ const groupNames = (page: Page) =>
     .getByLabel('Tên nhóm', { exact: true })
     .evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))
 
-test('AC218 H24 "Delete group" leaves an undo row until Save; "Keep it" keeps the group', async ({ page }) => {
+test('AC218 H24 "Delete group" leaves an undo row until Save; "Keep it" keeps the group, and Save is dimmed', async ({ page }) => {
   await asShop(page)
   await page.goto('/shop/rules')
   await page.getByRole('button', { name: 'Xoá nhóm Canh' }).click()
   await expect(page.getByText('Canh sẽ bị xoá khi bấm Lưu')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: 'Không xoá nữa' }).click()
-  await tap(page, 'Lưu')
+  // Back as saved: Save is dimmed (CN-86).
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled()
   await page.reload()
   expect(await groupNames(page)).toEqual(['Món mặn', 'Rau', 'Canh'])
 })
@@ -231,12 +233,31 @@ test('AC77 AC195 AC202 AC203 AC207 Q1 H1 H8 H9 H13 the dish form refuses wrong v
 test('AC77 AC202 Q1 H8 "Cơm sườn ram" at 45.000, 45 000 or 45000; "Trứng chiên" with surcharge 0', async ({ page }) => {
   await asShop(page)
   await page.goto('/shop/dishes')
-  await readyMeal(page, 'Cơm sườn ram', '45 000')
+  await readyMeal(page, 'Cơm sườn ram', '40.000')
   await tap(page, 'Lưu')
-  await expect(card(page, 'Cơm sườn ram')).toContainText('45.000 ₫')
+  // The dish at 40,000 before each value (AC202, CN-86).
+  for (const typed of ['45.000', '45 000', '45000']) {
+    await openForm(page, 'Cơm sườn ram')
+    await page.locator('#dish-price').fill(typed)
+    await tap(page, 'Lưu')
+    await expect(card(page, 'Cơm sườn ram')).toContainText('45.000 ₫')
+    await openForm(page, 'Cơm sườn ram')
+    await expect(page.locator('#dish-price')).toHaveValue('45.000')
+    await page.locator('#dish-price').fill('40.000')
+    await tap(page, 'Lưu')
+    await expect(card(page, 'Cơm sườn ram')).toContainText('40.000 ₫')
+  }
+  // "45,5" and "abc" are refused and save nothing: the dish stays at 40,000 (AC202).
   await openForm(page, 'Cơm sườn ram')
-  await expect(page.locator('#dish-price')).toHaveValue('45.000')
-  await page.locator('#dish-price').fill('45000')
+  for (const bad of ['45,5', 'abc']) {
+    await page.locator('#dish-price').fill(bad)
+    await tap(page, 'Lưu')
+    await expect(error(page, 'dish-price')).toHaveText('Phải là số nguyên từ 0 trở lên')
+  }
+  await page.reload()
+  await expect(card(page, 'Cơm sườn ram')).toContainText('40.000 ₫')
+  await openForm(page, 'Cơm sườn ram')
+  await page.locator('#dish-price').fill('45.000')
   await tap(page, 'Lưu')
   await openForm(page)
   await page.locator('#dish-name').fill('Trứng chiên')
@@ -268,26 +289,48 @@ test('AC206 AC214 H12 H20 in English: 45,000 and 45 000 and 45.000 are 45,000; 4
   await page.goto('/shop/dishes')
   await page.getByRole('button', { name: 'Edit Cơm sườn ram' }).click()
   await expect(page.locator('#dish-price')).toHaveValue('45,000')
+  // The dish at 40,000 before each value (AC206, AC214, CN-86).
   for (const typed of ['45,000', '45 000', '45.000']) {
+    await page.locator('#dish-price').fill('40,000')
+    await tap(page, 'Save')
+    await expect(card(page, 'Cơm sườn ram')).toContainText('40,000 ₫')
+    await page.getByRole('button', { name: 'Edit Cơm sườn ram' }).click()
     await page.locator('#dish-price').fill(typed)
     await tap(page, 'Save')
     await expect(card(page, 'Cơm sườn ram')).toContainText('45,000 ₫')
     await page.getByRole('button', { name: 'Edit Cơm sườn ram' }).click()
     await expect(page.locator('#dish-price')).toHaveValue('45,000')
   }
+  // The refused values from 40,000 too: they save nothing (AC206, AC214).
+  await page.locator('#dish-price').fill('40,000')
+  await tap(page, 'Save')
+  await page.getByRole('button', { name: 'Edit Cơm sườn ram' }).click()
   for (const bad of ['45.5', '45,5']) {
     await page.locator('#dish-price').fill(bad)
     await tap(page, 'Save')
     await expect(error(page, 'dish-price')).toHaveText('Must be a whole number of 0 or more')
   }
+  await page.reload()
+  await expect(card(page, 'Cơm sườn ram')).toContainText('40,000 ₫')
   // In Vietnamese, "45,000" (the English way) is 45,000 too (AC214).
   await context.addCookies([{ name: 'lang', value: 'vi', url: BASE }])
   await page.goto('/shop/dishes')
+  await expect(card(page, 'Cơm sườn ram')).toContainText('40.000 ₫')
   await openForm(page, 'Cơm sườn ram')
   await page.locator('#dish-price').fill('45,000')
   await tap(page, 'Lưu')
+  await expect(card(page, 'Cơm sườn ram')).toContainText('45.000 ₫')
   await openForm(page, 'Cơm sườn ram')
   await expect(page.locator('#dish-price')).toHaveValue('45.000')
+  // "45,5" in Vietnamese, from 40,000: refused, nothing saved (AC214).
+  await page.locator('#dish-price').fill('40.000')
+  await tap(page, 'Lưu')
+  await openForm(page, 'Cơm sườn ram')
+  await page.locator('#dish-price').fill('45,5')
+  await tap(page, 'Lưu')
+  await expect(error(page, 'dish-price')).toHaveText('Phải là số nguyên từ 0 trở lên')
+  await page.reload()
+  await expect(card(page, 'Cơm sườn ram')).toContainText('40.000 ₫')
 })
 
 test('AC199 AC208 H5 H14 a dish name used twice is refused, also one no longer sold; inner spaces and English names may repeat', async ({

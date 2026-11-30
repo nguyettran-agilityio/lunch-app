@@ -767,11 +767,10 @@ describe('shop adds a building', () => {
     const { BuildingsScreen } = await import('../src/screens/shop/RefundsBuildingsScreens')
     const { container } = show(<BuildingsScreen />)
     const card = () => container.querySelector(`[data-building="${bitexco.name}"]`)!.parentElement!
-    // Empty at first, also to change the time (CN-84, AC244); an empty Save shows "Required".
+    // Empty at first, also to change the time (CN-84, AC244); Save is dimmed until a time is typed (BR-31b, AC266).
     expect((within(card()).getByLabelText('Giờ giao') as HTMLInputElement).value).toBe('')
     expect(within(card()).getByText('Giờ giao 11:30')).toBeTruthy()
-    fireEvent.click(within(card()).getByRole('button', { name: 'Lưu giờ' }))
-    expect(within(card()).getByText('Bắt buộc')).toBeTruthy()
+    expect((within(card()).getByRole('button', { name: 'Lưu giờ' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(within(card()).getByLabelText('Giờ giao'), { target: { value: '1215' } })
     fireEvent.click(within(card()).getByRole('button', { name: 'Lưu giờ' }))
     expect(await within(card()).findByText('Hôm nay 11:30 · từ mai 12:15')).toBeTruthy()

@@ -2,13 +2,14 @@
 // someone signed in sees the same form, stays signed in, and the link under the card goes to
 // the home page (/shop for the shop) instead of "Sign in" (AC144, AC155).
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { ForgotPasswordForm } from '@/screens/account/AccountForms'
 import { currentAccount, getLang } from '@/server/session'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="form" />}>
       <ForgotPassword />
     </Suspense>
   )

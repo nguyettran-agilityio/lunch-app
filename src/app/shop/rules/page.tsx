@@ -4,6 +4,7 @@
 import { asc } from 'drizzle-orm'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { RulesScreen } from '@/screens/shop/RulesScreen'
 import { getDb } from '@/server/db/client'
@@ -14,7 +15,7 @@ import { shopUser } from '@/server/shop-page'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="form" />}>
       <Rules />
     </Suspense>
   )

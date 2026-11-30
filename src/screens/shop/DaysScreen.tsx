@@ -7,6 +7,7 @@
 // changed on the Dishes screen, the day's own cutoff (empty = the default) and one Save.
 import { useState, useTransition } from 'react'
 import { Badge, Button, Notice, PageTitle, cx } from '@/components/ui'
+import { useUnchanged } from '@/components/useUnchanged'
 import {
   dayCutoff,
   dayDishes,
@@ -150,6 +151,9 @@ function DayForm({
   const list = dayDishes(dishes, day.menu)
   // The cutoff the day takes when its own is empty: the default kept once past it (CN-61), else the default.
   const fallback = day.lockedCutoff ?? defaultCutoff
+  // Save is dimmed while the ticks and the cutoff are as last saved (BR-31b, B82).
+  const keyOf = (f: Set<string>, c: Set<string>, cut: string) => JSON.stringify([[...f].sort(), [...c].sort(), cut])
+  const { unchanged, markSaved } = useUnchanged(keyOf(fixed, components, cutoff), true, Object.values(errors).some(Boolean))
 
   const changed = () => {
     setSaved(false)
@@ -173,6 +177,7 @@ function DayForm({
         setErrors({})
         setAsking(false)
         setSaved(true)
+        markSaved(keyOf(fixed, components, r.day.cutoff === null ? '' : formatCutoff(r.day.cutoff)))
         return
       }
       setSaved(false)
@@ -258,7 +263,7 @@ function DayForm({
           {s.cutoffLocked}
         </p>
       )}
-      <Button onClick={() => save(false)} disabled={pending || asking} className="self-start">
+      <Button onClick={() => save(false)} disabled={pending || asking || unchanged} className="self-start">
         {s.save}
       </Button>
       {/* The question shows under Save (the M2-2 plan, AC228). */}

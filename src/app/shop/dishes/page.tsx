@@ -3,6 +3,7 @@
 // each photo's signed address when the page is rendered (B71).
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { DishesScreen } from '@/screens/shop/DishesScreen'
 import { now } from '@/server/clock'
@@ -14,7 +15,7 @@ import { getStorage } from '@/server/storage/provider'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="cards" />}>
       <Dishes />
     </Suspense>
   )

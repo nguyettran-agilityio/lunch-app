@@ -153,12 +153,13 @@ export function Field({
   )
 }
 
-export function Submit({ children, pending }: { children: ReactNode; pending: boolean }) {
+/** The form's submit button; `disabled` dims it while the form is as last saved (the profile, BR-31b). */
+export function Submit({ children, pending, disabled = false }: { children: ReactNode; pending: boolean; disabled?: boolean }) {
   return (
     <button
       type="submit"
-      disabled={pending}
-      className="min-h-12 rounded-xl bg-leaf px-4 text-[16px] font-semibold text-on-leaf hover:bg-leaf-dark disabled:opacity-60"
+      disabled={pending || disabled}
+      className="min-h-12 rounded-xl bg-leaf px-4 text-[16px] font-semibold text-on-leaf hover:bg-leaf-dark disabled:cursor-not-allowed disabled:opacity-60"
     >
       {children}
     </button>
