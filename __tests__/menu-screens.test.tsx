@@ -4,6 +4,7 @@
 // Test names give AC ids and scenario ids only (X7).
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { plateValid } from '../src/domain/logic'
 import type { Dish, DishGroup, ServiceDay, State } from '../src/domain/types'
 
 const nav = vi.hoisted(() => ({ params: new URLSearchParams() }))
@@ -171,14 +172,19 @@ describe('the real customer screens', () => {
     expect(screen.getByText('Món mặn: chọn ít nhất 1')).toBeTruthy()
   })
 
-  test('AC254 U3 a group of minimum 0 with no dish that day shows its note and does not make the plate invalid (BR-9, B81)', () => {
+  test('AC260 U9 a group of minimum 0 with no dish that day shows its note and leaves the plate valid at 35,000', () => {
     const groups = [group('man', 'Món mặn', 0), group('canh', 'Canh', 1, { min: 0, max: 1 })]
-    show('plate', state([day(TODAY, [], ['cakho'])], { groups }))
+    const s = state([day(TODAY, [], ['cakho'])], { groups })
+    // The rule itself (BR-9): valid with Cá kho tộ, not valid with nothing picked.
+    expect(plateValid(s, TODAY, ['cakho'])).toBe(true)
+    expect(plateValid(s, TODAY, [])).toBe(false)
+    show('plate', s)
     const canh = document.querySelector('[data-plate-group="Canh"]') as HTMLElement
     expect(within(canh).getByText('Hôm nay không có món trong nhóm này')).toBeTruthy()
     expect(screen.getByText('Món mặn: chọn ít nhất 1')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Cá kho tộ/ }))
     expect(screen.queryByText(/chọn ít nhất/)).toBeNull()
+    expect(document.querySelector('[data-plate-price]')?.textContent).toBe('35.000 ₫')
   })
 
   test('AC58 R1 a dish’s photo on the day menu, on its plate builder button and cut round on the plate', () => {
