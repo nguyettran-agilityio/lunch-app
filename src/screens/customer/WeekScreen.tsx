@@ -3,21 +3,40 @@
 import Link from 'next/link'
 import { DayLabel } from '@/components/parts'
 import { Badge, PageTitle, cx } from '@/components/ui'
-import { cutoffOf, dayState, dishName, findDay, week } from '@/domain/logic'
+import { byShownName, cutoffOf, dayState, dishName, findDay, week } from '@/domain/logic'
 import { hhmm } from '@/domain/time'
 import { useApp } from '@/screens/app'
 
-/** S-C3 Week view: today + next 6 days with their state (BR-3). */
+/**
+ * S-C3 Week view: today + next 6 days with their state (BR-3). In the real app (CN-85, AC252) the
+ * greeting line and "Ordering in the real app comes in a later version" come first, and the
+ * greeting is the page's heading, as on the home page of M1 (AC131, AC135).
+ */
 export function WeekScreen() {
-  const { s, m, href } = useApp()
+  const { s, m, href, greeting, ordering } = useApp()
   return (
     <>
-      <PageTitle title={m.week.title} intro={m.week.intro} />
+      {greeting !== null && (
+        <div className="mb-4">
+          <h1 className="text-lg font-semibold">{m.real.hello(greeting)}</h1>
+          {!ordering && <p className="mt-1 text-[15px] text-muted">{m.real.laterVersion}</p>}
+        </div>
+      )}
+      {greeting === null && !ordering && <p className="mb-4 text-[15px] text-muted">{m.real.laterVersion}</p>}
+      {greeting !== null ? (
+        <header className="mb-5 max-w-2xl">
+          <h2 className="font-display text-[28px] leading-[1.1] font-extrabold tracking-tight sm:text-[34px]">{m.week.title}</h2>
+          <p className="mt-1.5 text-[15px] text-muted">{m.week.intro}</p>
+        </header>
+      ) : (
+        <PageTitle title={m.week.title} intro={m.week.intro} />
+      )}
       <ol className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {week(s).map((date) => {
           const state = dayState(s, date)
           const day = findDay(s, date)
-          const menuNames = day?.menu ? [...new Set([...day.menu.fixed, ...day.menu.components])] : []
+          // A–Z by the name shown (CN-85, AC256).
+          const menuNames = day?.menu ? byShownName(s, [...new Set([...day.menu.fixed, ...day.menu.components])]) : []
           const cart = (s.carts[date] ?? []).reduce((n, l) => n + l.qty, 0)
           const mine = s.orders.filter((o) => o.date === date && o.customerId === s.me).length
           const clickable = state === 'open' || state === 'pastCutoff'
@@ -65,12 +84,15 @@ export function WeekScreen() {
               {clickable ? (
                 <Link
                   href={href(`/day?d=${date}`)}
+                  data-week-day={date}
                   className="parcel block bg-card p-3 ring-1 ring-steel/70 transition-shadow hover:ring-2 hover:ring-leaf"
                 >
                   {body}
                 </Link>
               ) : (
-                <div className="parcel bg-card/60 p-3 ring-1 ring-steel/50">{body}</div>
+                <div data-week-day={date} className="parcel bg-card/60 p-3 ring-1 ring-steel/50">
+                  {body}
+                </div>
               )}
             </li>
           )

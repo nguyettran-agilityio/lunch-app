@@ -4,7 +4,7 @@
 // functions: the server runs them on the latest data in its transaction, the screens use the same.
 import type { SetupError } from './dishes'
 import { addDays, hhmm } from './time'
-import type { Clock, DateStr, Dish } from './types'
+import type { Clock, DateStr, Dish, ServiceDay } from './types'
 
 /** The default cutoff while the shop has never saved one: 09:30 (CN-83, B73). */
 export const DEFAULT_CUTOFF = 9 * 60 + 30
@@ -88,6 +88,25 @@ export function visibleMenu(rows: MenuRow[], dishes: Dish[]): MenuRow[] {
 
 /** A day whose rows give customers no dish counts as "no menu yet" (BR-3, CN-83, AC238). */
 export const hasCustomerMenu = (rows: MenuRow[], dishes: Dish[]): boolean => visibleMenu(rows, dishes).length > 0
+
+/**
+ * The service days customers see (S-C3 – S-C5, PR M2-4, CN-83, CN-85): for each stored day, its
+ * menu as customers see it (`visibleMenu`; none left = "no menu yet", AC238) and the cutoff that
+ * applies, its own, else the default kept once past it, else the default (`dayCutoff`, CN-61). The
+ * screens and `logic.ts` read the cutoff from `ServiceDay.cutoff`, so it is the cutoff in force.
+ */
+export function customerDays(rows: DayRow[], dishes: Dish[], defaultCutoff: number): ServiceDay[] {
+  return rows.map((row) => {
+    const shown = visibleMenu(row.menu, dishes)
+    const ids = (kind: MenuKind) => shown.filter((r) => r.kind === kind).map((r) => r.dishId)
+    return {
+      date: row.date,
+      menu: shown.length > 0 ? { fixed: ids('fixed'), components: ids('component') } : null,
+      cutoff: dayCutoff(row, defaultCutoff),
+      closed: row.closed,
+    }
+  })
+}
 
 export type DayNote = 'notSold' | 'noFixed' | 'noComponent'
 

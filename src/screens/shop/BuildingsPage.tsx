@@ -25,6 +25,9 @@ function BuildingsProvider({ state, children }: { state: State; children: ReactN
       drafts: {},
       href: (p) => p,
       route: (p) => p,
+      photoOf: () => null,
+      ordering: false,
+      greeting: null,
     }),
     [state],
   )
