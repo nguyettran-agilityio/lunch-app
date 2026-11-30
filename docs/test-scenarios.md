@@ -554,3 +554,37 @@ Written with the Lead's answers on two interface defects found on the preview of
 | I5 | Thursday has only Cá kho tộ as a ready meal, Bún bò Huế sold: tick Bún bò's "Ready meal", untick, tick and Save (M2) | Save dimmed, lit, dimmed, lit; dimmed after "Saved" (AC265) | Playwright |
 | I6 | Bún bò Huế at 45,000, base price 35,000, Tòa ABC at 11:30: change the price, base price and delivery time, back, again and Save (M2) | Save dimmed, lit, dimmed, lit; dimmed after saving; the dish form closes with "Saved" (AC266) | Playwright |
 | I7 | A form with nothing saved yet: "Add dish", the Build-your-own rules before the first save, Settings before the first save, a profile not complete yet: tap Save without typing (M2) | Save is not dimmed; the messages of the empty fields show (CN-86, B82) | Playwright ("Add dish" and the profile not complete yet; the rules and the Settings are saved by earlier test files) |
+
+## 33. Open points of M3-1, carts and placing an order (CN-87)
+
+Written with the Lead's answers when PR M3-1 started (X6). The two letters CT (cart) are used: every single letter is taken except B and G, which are the prefixes of the rules of `decisions.md`, and I and O, which are easy to mistake for 1 and 0 (B83).
+
+| # | Steps | Expected | How run |
+|---|---|---|---|
+| CT1 | Lan adds Cơm sườn ram at 45,000; shop sets 50,000; Lan reloads the cart; shop sets 55,000; Lan taps "Place order" (M3) | "Price changed from 45,000" after the reload; after the tap nothing placed, 55,000 with "Price changed from 50,000" (AC267) | Planned |
+| CT2 | Phone shows Cơm sườn ram ×1 = 45,000; laptop raises it to ×3; phone taps "Place order", then again (M3) | First tap: nothing placed, ×3 = 135,000 shown; second tap: order of 135,000 (AC268) | Planned |
+| CT3 | Bún bò Huế added at 45,000; shop sets 50,000, then takes it off Monday's menu; Lan opens the cart (M3) | 50,000 and only "No longer on sale today"; placing blocked (AC269) | Planned |
+| CT4 | Order LA1202001 for 2 December 2026 exists; with the clock on 1 December 2027 a customer places for 2 December 2027 (M3) | The new order is LA1202001 too; both exist (AC270) | Test |
+| CT5 | Thursday cart: Bún bò (ready meal) and a plate Cá kho tộ + Rau muống ("Rau" maximum 1); shop clears Bún bò's price; in another case moves Cá kho tộ to "Rau" (M3) | "No longer on sale today" on Bún bò; "This plate no longer fits the rules" on the plate (AC271) | Planned |
+| CT6 | Bình's Placed order has Bún bò (ready meal) and a plate with Cá kho tộ; on Dishes clear Bún bò's price, Save; take Cá kho tộ out of its group, Save; move it to "Rau", Save (M3) | Two refusals with "This dish is in orders still to be delivered", nothing saved; the third saved, the order unchanged (AC272) | Planned |
+| CT7 | The same as CT6 with Bình's order Delivered (M3) | Every Save works (BR-6, CN-61) | Test |
+| CT8 | Monday's Placed order has Bún bò; on Monday's form untick Bún bò, tick Cơm gà, set the cutoff 10:00, Save (M3) | Nothing saved; the reason under Bún bò; ticks and 10:00 as typed (AC273) | Planned |
+| CT9 | Tuesday's Placed order has Bún bò; "Stop selling" Bún bò on Dishes (M3) | Refused with "This dish is in orders still to be delivered" (an order of another day blocks it, AC63) | Planned |
+| CT10 | Lan picks her proposed "Tòa ABC" in the cart; another device approves Minh's "Tòa ABC"; Lan taps "Place order" (M3) | Placed to the approved Tòa ABC, no message (AC274) | Planned |
+| CT11 | Default Tòa ABC: propose "Tòa XYZ" in Tuesday's cart and place; propose "Tòa MNO" in Wednesday's cart and leave (M3) | Order to Tòa XYZ; default still Tòa ABC; Tòa MNO pending in the shop's list (AC275) | Planned |
+| CT12 | Monday's cart: type "Tầng 3", pick another building, "+ Add more", back to the cart (M3) | Note empty, the default building (AC276) | Planned |
+| CT13 | Tuesday's cart of 85,000: "Place order"; open `/` (M3, before M3-2) | "Order LA… placed · 85,000. Payment comes in a later version"; no "Ordering in the real app comes in a later version" on `/` (AC277) | Planned |
+| CT14 | B (Google, no phone): open Monday, tap "Add" on Cơm gà; save the profile; in another case open the cart (M3) | Profile first, then back on Monday (or the cart); the cart still empty (AC278) | Planned |
+| CT15 | A line in yesterday's cart and one in today's: open the cart (M3) | Only today's card; "Cart" 1; yesterday's line gone (AC279) | Planned |
+| CT16 | A line "Bún bò Huế" ×2 marked "No longer on sale today": tap "+", then "−" (M3) | "+" disabled; ×1 after "−" (AC280) | Planned |
+| CT17 | Add the plate Cá kho tộ + Rau muống; build Rau muống + Cá kho tộ and "Add" (M3) | One line ×2 = 90,000 (AC281) | Planned |
+| CT18 | Note of 201 characters, "Place order"; a line raised to 99 (M3) | Message under the note, nothing placed; "+" disabled at 99 (AC282) | Planned |
+| CT19 | Pending Tòa XYZ with one Cancelled order, Tòa MNO with one Placed order, nobody's default: open Buildings (M3) | "Nobody has picked it as their building" on Tòa XYZ only (AC283) | Planned |
+| CT20 | Pending Tòa ABC of Lan with Lan's Placed order; approve another customer's "Tòa ABC" (M3) | Lan's order now goes to the approved Tòa ABC (AC246) | Planned |
+| CT21 | Cart shows Cơm sườn ram ×1 at 50,000 with "Price changed from 45,000"; "Add" it again on the menu (M3) | ×2 = 100,000, no notice (AC284) | Planned |
+| CT22 | Cart: Cơm sườn ram 50,000 "Price changed from 45,000", Bún bò 45,000; shop sets Bún bò 50,000; "Place order" (M3) | Nothing placed; Cơm sườn ram still "from 45,000"; Bún bò 50,000 "from 45,000" (AC285) | Planned |
+| CT23 | Cart has Cơm gà ×97; on the menu set 5 and "Add" (M3) | Nothing added; "At most 99 portions of a dish, 2 more can be added" (AC286) | Planned |
+| CT24 | Bún bò only a ready meal, in Bình's Placed order; Dishes: clear its price, Save (M3) | Nothing saved; both messages (AC287) | Planned |
+| CT25 | Cart has a 2-main plate added at 50,000; shop sets the main maximum to 1 and the base price +5,000 (M3) | 55,000 and only "This plate no longer fits the rules" (AC288) | Planned |
+| CT26 | Carts with Cơm gà ×2 and a plate ×1: look at the header (M3) | "Cart" 3 (AC289) | Planned |
+| CT27 | B (incomplete profile) picks Cá kho tộ + Rau muống on the plate builder, "Add", saves the profile (M3) | Back on the plate builder, both still picked; cart empty (AC290) | Planned |
