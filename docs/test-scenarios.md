@@ -505,3 +505,22 @@ Written with the Lead's answers to the open points of PR M2-2, the Days and Sett
 | J16 | Thursday's menu has Bún bò Huế not sold; Cá kho tộ and Ấp chả sold: open Thursday (M2) | Ấp chả, Bún bò Huế "Not sold", Cá kho tộ (AC237) | Playwright and Test |
 | J17 | Today's menu has only Bún bò Huế, "Stop selling" on it; at 10:00 today's own cutoff 09:00, Save; a customer opens the week (M2) | No question, cutoff saved; today's card 1 dish, Bún bò "Not sold"; the customer sees "no menu yet" (AC238) | Test (no question, the card counting the hidden dish); the card also in Playwright (J1); the customers' part planned for M2-4 |
 | J18 | Thursday's menu has Cơm sườn ram as a ready meal, "Stop selling" on it: open Thursday, tick "Build-your-own dish", Save; "Sell again" (M2) | Both ticks with "Not sold"; both kinds saved; customers see it in both kinds only after "Sell again" (AC239) | Playwright and Test (shop part); the customers' part planned for M2-4 |
+
+## 30. Open points of M2-3 (CN-84)
+
+Written with the Lead's answers to the open points of PR M2-3, the Buildings screen (X6).
+
+| # | Steps | Expected | How run |
+|---|---|---|---|
+| L1 | Buildings: add "Tòa XYZ" at 11:30 with an empty address; then add with an empty name (M2) | Tòa XYZ approved, no address; "Required" under the name, nothing added (AC240) | Planned |
+| L2 | "Tòa ABC" approved, "Tòa MNO" pending (Minh): add " tòa abc ", then "TÒA MNO" (M2) | "This building already exists" under the name twice; nothing added (AC241) | Planned |
+| L3 | "Tòa ABC" approved: Lan proposes " tòa abc " with "34 Hai Bà Trưng" on her profile (M2) | The approved Tòa ABC selected; no new building; its address unchanged (AC242) | Planned |
+| L4 | Lan proposed "Tòa ABC" and left without Save; Minh saved "Tòa MNO" as default: open Buildings, approve Tòa ABC at 11:30 (M2) | Both pending; only Tòa ABC has "Nobody has picked it as their building"; Tòa ABC approved (AC243) | Planned |
+| L5 | Pending buildings: "1145" then Approve; "25:00" then Approve; empty then Approve (M2) | "11:45" while typed, approved; "Not a valid time, for example 11:30"; "Required"; the last two not approved (AC244) | Planned |
+| L6 | 10:00, cutoff 09:30, Tòa ABC at 11:30: change to 12:00; next day open Buildings (M2) | "Today 11:30 · from tomorrow 12:00"; next day 12:00 only; today's time stays 11:30 (AC245) | Planned |
+| L7 | Lan and Minh saved "Tòa ABC" as default, Vy proposed " tòa abc " without Save: approve Lan's at 11:30 (M2) | Minh's and Vy's cards gone; Minh's default the approved Tòa ABC; Vy's profile lists only the approved one (AC246) | Planned |
+| L8 | Lan's "Tòa ABC" (12 Lê Lợi) declined: open Buildings (M2) | "Declined" at the end with "Tòa ABC · 12 Lê Lợi", no button (AC247) | Planned |
+| L9 | Lan's "Tòa ABC" (12 Lê Lợi) declined: add "Tòa ABC" at 11:30; in another case Minh proposes "Tòa ABC" and the shop approves it at 11:30 (M2) | Both times approved; the declined line gone from "Declined"; Lan's profile still has the declined notice, an empty building and the approved Tòa ABC in the list (AC248) | Planned |
+| L10 | Minh's "Tòa MNO" pending with no address: type "5 Lý Thường Kiệt", 11:45, Approve; Vy's "Tòa PQR · 7 Hàng Bài": clear the address, Approve (M2) | Tòa MNO with "5 Lý Thường Kiệt"; Tòa PQR with no address (AC249) | Planned |
+| L11 | 10:00, cutoff 09:30, Tòa ABC 11:30, Tòa DEF 11:45: change Tòa ABC to 12:00 (M2) | Tòa DEF, then Tòa ABC with "Today 11:30 · from tomorrow 12:00" (AC250) | Planned |
+| L12 | Minh's profile open with his pending Tòa ABC, a shop device on his card: another device approves Lan's Tòa ABC; Minh saves; the first device approves Minh's card; before today's cutoff, two devices approve one building at 11:30 then 12:00 (M2) | "Required" and the new list for Minh; "This building no longer exists" and the list for the shop; 12:00 kept (AC251) | Planned |
