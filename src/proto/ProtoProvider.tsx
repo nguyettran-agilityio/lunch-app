@@ -135,6 +135,9 @@ export function ProtoProvider({ children }: { children: ReactNode }) {
         drafts: s.drafts,
         href: protoHref,
         route: protoRoute,
+        photoOf: () => null,
+        ordering: true,
+        greeting: null,
       },
     [s],
   )

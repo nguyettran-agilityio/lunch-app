@@ -51,6 +51,8 @@ const REAL: { url: string; account?: 'customer' | 'shop' }[] = [
   { url: '/shop/settings', account: 'shop' },
   // M2-3: the shop's Buildings screen.
   { url: '/shop/buildings', account: 'shop' },
+  // M2-4: the week is `/` above; the day menu and the plate builder need a day with a menu, so
+  // e2e/menu.spec.ts checks them on one (B80).
 ]
 
 // Every page.tsx under src/app/proto, as a route.

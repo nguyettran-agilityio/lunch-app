@@ -198,8 +198,12 @@ export function Notice({ tone = 'turmeric', children }: { tone?: 'turmeric' | 'c
   return <p className={cx('rounded-r-lg border-l-4 px-4 py-3 text-[15px]', style)}>{children}</p>
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cx('rounded-2xl bg-card p-4 ring-1 ring-steel/70 sm:p-5', className)}>{children}</section>
+export function Card({ className, children, ...props }: ComponentProps<'section'>) {
+  return (
+    <section className={cx('rounded-2xl bg-card p-4 ring-1 ring-steel/70 sm:p-5', className)} {...props}>
+      {children}
+    </section>
+  )
 }
 
 export function Select({ label, className, children, ...props }: ComponentProps<'select'> & { label: string }) {

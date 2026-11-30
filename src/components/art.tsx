@@ -624,8 +624,24 @@ export function DishArt({
   )
 }
 
-/** A build-your-own plate: rice in the middle and the chosen dishes around it (S-C5, UI6). */
-export function PlateArt({ picks, slots, className }: { picks: (string | null)[]; slots: number; className?: string }) {
+/**
+ * A build-your-own plate: rice in the middle and the chosen dishes around it (S-C5, UI6). `picks` are
+ * drawing keys; `photos`, beside them, the signed address of a chosen dish's photo, shown cut round
+ * in its place (BR-6a, B79).
+ */
+export function PlateArt({
+  picks,
+  photos,
+  slots,
+  className,
+}: {
+  picks: (string | null)[]
+  photos?: (string | null)[]
+  slots: number
+  className?: string
+}) {
+  // One plate with photos per page (the plate builder), so a fixed id prefix is enough.
+  const clip = 'plate-photo'
   const n = Math.max(slots, picks.length, 1)
   // Fewer dishes get more room, so a thumbnail of a small plate stays readable.
   const ring = n <= 3 ? 50 : 54
@@ -645,7 +661,26 @@ export function PlateArt({ picks, slots, className }: { picks: (string | null)[]
       {Array.from({ length: n }, (_, i) => {
         const [x, y] = place(i)
         const id = picks[i]
-        if (!id) return <circle key={`e${i}`} cx={x} cy={y} r={20} fill="none" stroke={C.plateLine} strokeWidth={2} strokeDasharray="5 5" />
+        const photo = photos?.[i]
+        if (photo)
+          return (
+            <g key={`p${i}`} className="drop-in" data-pick-photo>
+              <clipPath id={`${clip}-${i}`}>
+                <circle cx={x} cy={y} r={22} />
+              </clipPath>
+              <image
+                href={photo}
+                x={x - 22}
+                y={y - 22}
+                width={44}
+                height={44}
+                preserveAspectRatio="xMidYMid slice"
+                clipPath={`url(#${clip}-${i})`}
+              />
+            </g>
+          )
+        if (id === null || id === undefined)
+          return <circle key={`e${i}`} cx={x} cy={y} r={20} fill="none" stroke={C.plateLine} strokeWidth={2} strokeDasharray="5 5" />
         return (
           <g key={`${id}-${i}`} className="drop-in" data-pick={id}>
             <g transform={`translate(${x - 60 * scale} ${y - 60 * scale}) scale(${scale})`}>

@@ -70,6 +70,15 @@ export function dishName(s: State, id: string): string {
   return s.lang === 'en' && d.nameEn ? d.nameEn : d.name
 }
 
+/**
+ * Dish ids sorted A–Z by the name shown in the interface language (CN-85, AC253, AC256): the English
+ * name in English when the dish has one, else the Vietnamese one, compared as that language does.
+ */
+export function byShownName(s: State, ids: string[]): string[] {
+  const collator = new Intl.Collator(s.lang)
+  return [...ids].sort((a, b) => collator.compare(dishName(s, a), dishName(s, b)))
+}
+
 export function dishDescription(s: State, id: string): string {
   const d = findDish(s, id)
   if (!d) return ''

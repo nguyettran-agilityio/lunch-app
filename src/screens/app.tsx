@@ -73,6 +73,12 @@ export type AppValue = {
   href: (path: string) => string
   /** A path as the screens know it, with the base path taken off (for matching the current page). */
   route: (pathname: string) => string
+  /** The signed address of a dish's photo, or null (BR-6a, B71); the prototype has none. */
+  photoOf: (dishId: string) => string | null
+  /** Whether "Add", the quantity field and the cart show: true in the prototype, false in the real app until M3 (CN-85, B79). */
+  ordering: boolean
+  /** The greeting line above the week, "Xin chào, Lan" (CN-85, AC252, AC259); null in the prototype. */
+  greeting: string | null
 }
 
 export const AppContext = createContext<AppValue | null>(null)

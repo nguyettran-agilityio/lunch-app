@@ -6,14 +6,29 @@ import { useState } from 'react'
 import { DishArt, PlateArt } from '@/components/art'
 import { DayLabel } from '@/components/parts'
 import { Button, Notice, QtyStepper, cx } from '@/components/ui'
-import { customerChangeBlock, dayState, dishName, findDay, findDish, groupCounts, platePrice, plateValid } from '@/domain/logic'
+import {
+  byShownName,
+  customerChangeBlock,
+  dayState,
+  dishName,
+  findDay,
+  findDish,
+  groupCounts,
+  platePrice,
+  plateValid,
+} from '@/domain/logic'
 import { useActions, useApp } from '@/screens/app'
 
-/** S-C5 Plate builder: groups with min/max/included, live price, blocks invalid plates (BR-7 – BR-9). */
+/**
+ * S-C5 Plate builder: groups with min/max/included, live price, blocks invalid plates (BR-7 – BR-9).
+ * Every group shows, one with no dish that day with "No dish in this group today", its dishes A–Z by
+ * the name shown (CN-85, AC254, AC256); without `ordering` (the real app until M3) there is no "Add"
+ * and no quantity field (AC252).
+ */
 export function PlateScreen() {
   const params = useSearchParams()
   const router = useRouter()
-  const { s, m, money, href } = useApp()
+  const { s, m, money, href, photoOf, ordering } = useApp()
   const { addPlateToDraft, addToCart, pending } = useActions()
   // With ?order=<id> the plate goes into that order's edit in progress (CN-23, CN-29) instead of the cart.
   const order = s.orders.find((o) => o.id === params.get('order') && o.customerId === s.me)
@@ -69,7 +84,12 @@ export function PlateScreen() {
         {/* The plate fills up with the chosen dishes, drawn by us (UI6); the list says the same in words. */}
         <div className="lg:col-start-1 lg:row-start-1">
           <div className="parcel bg-leaf-soft p-3" aria-label={m.plate.title} role="group">
-            <PlateArt picks={slots.map((x) => x.dishId)} slots={slots.length} className="mx-auto w-full max-w-72" />
+            <PlateArt
+              picks={slots.map((x) => (x.dishId ? (findDish(s, x.dishId)?.drawing ?? '') : null))}
+              photos={slots.map((x) => (x.dishId ? photoOf(x.dishId) : null))}
+              slots={slots.length}
+              className="mx-auto w-full max-w-72"
+            />
             <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[13px]">
               <li className="font-semibold">{m.plate.rice}</li>
               {slots.map(({ group, dishId, key }) => (
@@ -92,7 +112,7 @@ export function PlateScreen() {
         <div className="sticky bottom-16 z-10 rounded-2xl bg-card p-4 shadow-[0_-4px_16px_rgb(29_36_32/0.12)] ring-1 ring-steel/70 max-sm:p-3 md:bottom-4 lg:top-4 lg:bottom-auto lg:col-start-1 lg:row-start-2 lg:self-start lg:shadow-none">
           <div className="flex items-baseline justify-between">
             <span className="font-semibold">{m.plate.price}</span>
-            <span className="font-display text-[26px] font-extrabold tracking-tight sm:text-[34px]" aria-live="polite">
+            <span className="font-display text-[26px] font-extrabold tracking-tight sm:text-[34px]" aria-live="polite" data-plate-price>
               {money(price)}
             </span>
           </div>
@@ -107,35 +127,39 @@ export function PlateScreen() {
               return extra > 0 && g.extraFee > 0 ? ` + ${g.name}: ${extra} × ${m.plate.extraFee(money(g.extraFee))}` : ''
             })}
           </p>
-          <div className="mt-2 flex items-center justify-between gap-2 sm:mt-4 sm:gap-3">
-            <span className="flex items-center gap-2 text-[15px] font-medium">
-              <span className="max-sm:sr-only">{m.plate.qty}</span> <QtyStepper value={qty} onChange={setQty} min={1} />
-            </span>
-            <Button
-              disabled={pending || !valid || !open}
-              onClick={async () => {
-                if (order) {
-                  const r = await addPlateToDraft(order.id, { kind: 'plate', picks, qty, unitPrice: price })
+          {ordering && (
+            <div className="mt-2 flex items-center justify-between gap-2 sm:mt-4 sm:gap-3">
+              <span className="flex items-center gap-2 text-[15px] font-medium">
+                <span className="max-sm:sr-only">{m.plate.qty}</span> <QtyStepper value={qty} onChange={setQty} min={1} />
+              </span>
+              <Button
+                disabled={pending || !valid || !open}
+                onClick={async () => {
+                  if (order) {
+                    const r = await addPlateToDraft(order.id, { kind: 'plate', picks, qty, unitPrice: price })
+                    if (r.ok) router.push(back)
+                    return
+                  }
+                  const r = await addToCart(date, { kind: 'plate', picks, qty, unitPrice: price })
                   if (r.ok) router.push(back)
-                  return
-                }
-                const r = await addToCart(date, { kind: 'plate', picks, qty, unitPrice: price })
-                if (r.ok) router.push(back)
-              }}
-            >
-              {order ? m.detail.plateToOrder : m.plate.add}
-            </Button>
-          </div>
+                }}
+              >
+                {order ? m.detail.plateToOrder : m.plate.add}
+              </Button>
+            </div>
+          )}
           {problems.length > 0 && <p className="mt-2 text-sm sm:mt-3 font-medium text-chili">{problems.join(' · ')}</p>}
         </div>
 
         <div className="flex flex-col gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {s.groups.map((g) => {
-            const dishes = components.filter((id) => findDish(s, id)?.groupId === g.id)
-            if (dishes.length === 0) return null
+            const dishes = byShownName(
+              s,
+              components.filter((id) => findDish(s, id)?.groupId === g.id),
+            )
             const n = counts.get(g.id) ?? 0
             return (
-              <fieldset key={g.id}>
+              <fieldset key={g.id} data-plate-group={g.name}>
                 <legend className="mb-2 flex flex-wrap items-baseline gap-x-3">
                   <span className="text-lg font-bold">{g.name}</span>
                   <span className="text-sm text-muted">
@@ -144,7 +168,8 @@ export function PlateScreen() {
                   </span>
                   {n >= g.max && g.max > 1 && <span className="text-sm font-semibold text-leaf">{m.plate.full}</span>}
                 </legend>
-                <div className="grid gap-2 sm:grid-cols-2">
+                {dishes.length === 0 && <p className="text-[15px] text-muted">{m.plate.noneToday}</p>}
+                <div className="grid gap-2 sm:grid-cols-2 empty:hidden">
                   {dishes.map((id) => {
                     const d = findDish(s, id)!
                     const on = picks.includes(id)
@@ -162,7 +187,7 @@ export function PlateScreen() {
                           (blocked || !open) && 'opacity-50',
                         )}
                       >
-                        <DishArt dishId={id} className="size-12 shrink-0" />
+                        <DishArt dishId={d.drawing ?? ''} photo={photoOf(id)} className="size-12 shrink-0" />
                         <span className="flex-1 font-semibold">{dishName(s, id)}</span>
                         <span className={cx('text-sm font-semibold', on ? 'text-on-leaf' : 'text-muted')}>
                           {d.surcharge > 0 ? m.plate.surcharge(money(d.surcharge)) : money(0)}

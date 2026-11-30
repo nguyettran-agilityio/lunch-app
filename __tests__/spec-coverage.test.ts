@@ -17,7 +17,6 @@ const NO_AUTOMATED_TEST: Record<string, string> = {
   AC19: 'Layout on phone and computer: the Playwright layout test (B11) is completed in milestone M6 of docs/plan.md, when every screen is in it; since PR M1-1c it runs on the /proto screens (B28, e2e/layout.spec.ts)',
   AC55: 'Sign-up and sign-in details (CN-58) are not in the prototype (P1); built in milestone M5 of docs/plan.md',
   AC57: 'Sign-up and sign-in details (CN-58) are not in the prototype (P1); built in milestone M3 of docs/plan.md',
-  AC58: 'Dish photos and drawings picked by the shop (CN-59) need dish management, not in the prototype (P2); built in milestone M2 of docs/plan.md',
   AC59: 'Shop price changes (CN-59) need dish management, not in the prototype (P2); built in milestone M3 of docs/plan.md',
   AC60: 'Taking a dish off a menu (CN-59) needs day management, not in the prototype (P2); built in milestone M3 of docs/plan.md',
   AC61: 'Several shop accounts (CN-59) need sign-in, not in the prototype (P1); built in milestone M4 of docs/plan.md',
@@ -38,21 +37,6 @@ const NO_AUTOMATED_TEST: Record<string, string> = {
   AC87: 'Plate rule changes (CN-62) need the rules screen, not in the prototype (P2); built in milestone M4 of docs/plan.md',
   AC88: 'Cutoff changes (CN-62) need the days and settings screens, not in the prototype (P2); built in milestone M3 of docs/plan.md',
   AC89: 'Day menu changes (CN-62) need the days screen, not in the prototype (P2); built in milestone M5 of docs/plan.md',
-  AC196:
-    'The shop part is tested since PR M2-1 (H2); "customers do not see it" needs the customer screens on real data, PR M2-4 of docs/plan.md',
-  AC222: 'The shop part is tested since PR M2-2 (J1); what customers see needs the customer screens on real data, PR M2-4 of docs/plan.md',
-  AC234: 'The shop part is tested since PR M2-2 (J13); what customers see needs the customer screens on real data, PR M2-4 of docs/plan.md',
-  AC239: 'The shop part is tested since PR M2-2 (J18); what customers see needs the customer screens on real data, PR M2-4 of docs/plan.md',
-  AC238:
-    'The shop part and the question are tested since PR M2-2 (J17); what customers see needs the customer screens on real data, PR M2-4 of docs/plan.md',
-  AC252: 'The week at / with no "Add" (CN-85) is built in PR M2-4 of docs/plan.md',
-  AC253: 'A day menu with one kind of dish, sorted A–Z (CN-85), is built in PR M2-4 of docs/plan.md',
-  AC254: 'A group with no dish that day on the plate builder (CN-85) is built in PR M2-4 of docs/plan.md',
-  AC255: 'A day menu with no base price saved (CN-85) is built in PR M2-4 of docs/plan.md',
-  AC256: 'Dish names A–Z everywhere a customer sees them (CN-85) is built in PR M2-4 of docs/plan.md',
-  AC257: 'The build-your-own card naming the shop’s groups (CN-85) is built in PR M2-4 of docs/plan.md',
-  AC258: 'The plate builder of a day past its cutoff on real data (CN-85) is built in PR M2-4 of docs/plan.md',
-  AC259: 'The greeting line above the week (CN-85) is built in PR M2-4 of docs/plan.md',
 }
 
 type Criterion = { id: string; cited: string[] }

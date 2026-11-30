@@ -3,7 +3,8 @@
 // The shell of the real app (plan.md sections 1.1 and 5, B23): the banana-leaf band without
 // the demo bar, the VI/EN switch, "Sign out" in the header menu when signed in (CN-64), and
 // a footer link to the prototype until the end of M5. The menus show only the screens that
-// are real in this milestone: none yet in M1-2. `<html lang>` follows the language here, on
+// are real in this milestone: the shop's screens for a shop account (from M2-1), "This week"
+// and "Profile" for a customer (M2-4, CN-85). `<html lang>` follows the language here, on
 // the client as under /proto, because the root layout cannot read the cookie (B23).
 import Link from 'next/link'
 import { useEffect, useTransition, type ReactNode } from 'react'
@@ -23,7 +24,7 @@ export function RealShell({
   lang: Lang
   signedIn: boolean
   home?: string
-  /** A shop account: the header menu has the real shop screens (M2-1: Dishes and Build-your-own rules). */
+  /** A shop account: the header menu has the real shop screens (Dishes, Build-your-own rules, Days, Settings, Buildings). */
   shop?: boolean
   /** The VI/EN switch changes only the browser, not the account signed in (the reset page, CN-75). */
   browserOnlyLang?: boolean
@@ -46,7 +47,8 @@ export function RealShell({
           </Link>
           <div className="flex items-center gap-2">
             <LangSwitch lang={lang} browserOnly={browserOnlyLang} />
-            {signedIn && <AccountMenu lang={lang} shop={shop} />}
+            {/* A shop account on a page open to everyone has `/shop` as home and no customer links (CN-85). */}
+            {signedIn && <AccountMenu lang={lang} shop={shop} customer={!shop && home === '/'} />}
           </div>
         </div>
       </header>
@@ -85,8 +87,11 @@ function LangSwitch({ lang, browserOnly }: { lang: Lang; browserOnly: boolean })
   )
 }
 
-/** The header menu (CN-64): a disclosure with the real shop screens for a shop account, then "Sign out". */
-function AccountMenu({ lang, shop }: { lang: Lang; shop: boolean }) {
+/**
+ * The header menu (CN-64): a disclosure with the real shop screens for a shop account, or "This
+ * week" and "Profile" for a customer (CN-85), then "Sign out".
+ */
+function AccountMenu({ lang, shop, customer }: { lang: Lang; shop: boolean; customer: boolean }) {
   const m = messages[lang].real
   const s = messages[lang].shopSetup
   const item = 'flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-semibold hover:bg-tray'
@@ -96,6 +101,17 @@ function AccountMenu({ lang, shop }: { lang: Lang; shop: boolean }) {
         {m.accountMenu}
       </summary>
       <div className="absolute right-0 z-30 mt-2 min-w-52 rounded-xl bg-card p-1.5 text-ink shadow-lg ring-1 ring-steel">
+        {customer && (
+          // The customer's screens of the real app (CN-85, AC252): "This week" and "Profile".
+          <nav aria-label={m.customerNav} className="mb-1 border-b border-steel pb-1">
+            <Link href="/" className={item}>
+              {m.navWeek}
+            </Link>
+            <Link href="/profile" className={item}>
+              {m.navProfile}
+            </Link>
+          </nav>
+        )}
         {shop && (
           <nav aria-label={messages[lang].common.shopNav} className="mb-1 border-b border-steel pb-1">
             <Link href="/shop/dishes" className={item}>

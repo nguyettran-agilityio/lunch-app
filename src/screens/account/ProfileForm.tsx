@@ -56,6 +56,9 @@ function ProfileProvider({ state, children }: { state: State; children: ReactNod
       drafts: {},
       href: (p) => p,
       route: (p) => p,
+      photoOf: () => null,
+      ordering: false,
+      greeting: null,
     }),
     [state, list],
   )

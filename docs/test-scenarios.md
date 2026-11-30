@@ -131,7 +131,7 @@ Clicked through in the Browser pane in the first round of PR #17 (8eeeba1), on t
 | D11 | Customer: add a plate to an existing order and Save | One edit in the history, back to Placed (AC26) | Both |
 | D12 | Customer: open a closed day by its URL | Ordering is refused, the day is shown as closed (AC2) | Both |
 | D13 | Every route at 375px and on desktop | No horizontal scroll (AC19) | Browser |
-| D14 | Switch VI/EN | App text changes; building names stay; a dish shows its English name when it has one, else its Vietnamese name (AC18, AC29) | Both |
+| D14 | Switch VI/EN | App text changes; building names stay; a dish shows its English name when it has one, else its Vietnamese name (AC18, AC29) | Both (prototype); Playwright (real, M2-4) |
 
 ## 12. Design round: banana-leaf lunchbox ([design.md](design.md), UI1–UI12)
 
@@ -139,8 +139,8 @@ Tests in `__tests__/design.test.tsx`. "Browser" here was clicked at 375px in lig
 
 | # | Steps | Expected | How run |
 |---|---|---|---|
-| UI-1 | Customer: open today's menu on a phone | Each ready meal has our own drawing on a piece of leaf, beside the name and price; no page scroll sideways | Both |
-| UI-2 | Customer: build a plate with a main, a vegetable and a soup | Each dish to choose shows its drawing; the large plate fills with the chosen dishes, empty places stay dashed | Both |
+| UI-1 | Customer: open today's menu on a phone | Each ready meal has our own drawing on a piece of leaf, beside the name and price; no page scroll sideways | Both (prototype); Playwright (real, M2-4) |
+| UI-2 | Customer: build a plate with a main, a vegetable and a soup | Each dish to choose shows its drawing; the large plate fills with the chosen dishes, empty places stay dashed | Both (prototype); Playwright (real, M2-4) |
 | UI-3 | Customer: cart with a plate and a ready meal | Each line has a thumbnail (the dish, or a small rice plate) | Browser |
 | UI-4 | Customer: place the order, open Payment | Money block at stop 1 "Unpaid" with the amount to transfer | Both |
 | UI-5 | Payment: tap "I have transferred" | Stop 2 "Transfer reported" with the amount, waiting for the shop | Both |
@@ -194,7 +194,7 @@ Written in the Plan step before any code (X6); each runs in the milestone of [pl
 
 | # | Steps | Expected | How run |
 |---|---|---|---|
-| R1 | Shop: add a dish with a photo, one with a drawing and no photo, one with neither; customer opens the day menu (M2) | Photo; drawing; plain rice bowl (AC58) | Playwright and Test (shop part); the customer's day menu planned for M2-4 |
+| R1 | Shop: add a dish with a photo, one with a drawing and no photo, one with neither; customer opens the day menu (M2) | Photo; drawing; plain rice bowl (AC58) | Playwright and Test (the customer's day menu since M2-4) |
 | R2 | Customer adds a dish at 45,000 to Monday's cart; shop changes the price to 50,000; customer opens the cart and places it (M3) | 50,000 with "Price changed from 45,000"; the order is 50,000 (AC59) | Planned |
 | R3 | Customer has a fixed dish and a plate in the cart; shop takes the fixed dish off the day's menu and deactivates a dish of the plate (M3) | Both lines "No longer on sale today"; placing blocked until they are removed (AC60) | Planned |
 | R4 | Two shop accounts, refund pending over an hour; the first taps "Seen" (M4) | Hidden on both for one hour (AC61) | Planned |
@@ -249,7 +249,7 @@ Written in the Plan step before any code (X6); each runs in the milestone of [pl
 | Q16 | Pending building with one Unpaid and one Paid order: decline (M4) | The list with 0 and the paid amount first; then both Rejected, the paid one Needs refund (AC24) | Planned |
 | Q17 | After the cutoff, an order Preparing and not Paid: open the cutoff review (M5) | Keep only, no reject (AC25) | Planned |
 | Q18 | Paid order cancelled; customer enters bank, account and holder; another without (M4) | Refunds shows the destination; the other "has not sent an account" and can still be marked (AC27) | Planned |
-| Q19 | A dish with an English name and one without; switch to English (M2) | English name for the first, Vietnamese for the second (AC29) | Planned |
+| Q19 | A dish with an English name and one without; switch to English (M2) | English name for the first, Vietnamese for the second (AC29) | Playwright (real, M2-4) |
 | Q20 | Two open reports, 250,000 then 40,000; "Show QR again" (M4) | QR for 40,000 (AC40) | Planned |
 
 ## 17. Third review of the build plan (CN-62)
@@ -310,7 +310,7 @@ Written before the code of PR M1-1c (X6, B45). They check the test sign-in mode 
 | E2 | Test server: `/test/sign-in?account=nobody` | Refused, no session (B42) | Playwright |
 | E3 | `/test/sign-in` and `/test/session` with `E2E_TEST_AUTH` unset; with `E2E_TEST_AUTH=1` and `VERCEL_ENV` set; with `E2E_TEST_AUTH=1` and each Supabase variable set | 404 every time (B25, B46) | Test |
 | E4 | Server start with `E2E_TEST_AUTH=1` and `VERCEL_ENV` set, or with any Supabase variable set; start with `E2E_TEST_AUTH` unset, with `E2E_TEST_AUTH=0` next to Supabase and Vercel variables, and with the test mode alone | Refused, naming the variable; the other three start, and only the last one has the test mode on (B25, B46, B48) | Test |
-| E5 | Every `/proto` screen, and the real screens of each milestone (since M1-4 `/sign-in`, `/sign-up`, `/forgot-password`, `/auth/expired` of both kinds, `/auth/reset`, `/` and `/shop`), in Vietnamese and in English, at 375 px and 1280 px, on fresh fake data | No horizontal scroll: `scrollWidth <= clientWidth` (AC19, BR-31, B11, B28, B49) | Playwright |
+| E5 | Every `/proto` screen, and the real screens of each milestone (since M1-4 `/sign-in`, `/sign-up`, `/forgot-password`, `/auth/expired` of both kinds, `/auth/reset`, `/` and `/shop`; since M2-4 also `/day` and `/plate`, measured in `e2e/menu.spec.ts` on a day with both kinds of dish, B80), in Vietnamese and in English, at 375 px and 1280 px, on fresh fake data | No horizontal scroll: `scrollWidth <= clientWidth` (AC19, BR-31, B11, B28, B49) | Playwright |
 
 ## 21. Open points of M1-2 (CN-67)
 
@@ -454,7 +454,7 @@ Written with the Lead's answers to the open points of PR M2-1, the Dishes and Bu
 | # | Steps | Expected | How run |
 |---|---|---|---|
 | H1 | Dishes: save "Nước sâm" with no "Ready meal" and no group (M2) | "Pick at least one: ready meal or build-your-own dish" under the kind field; nothing saved (AC195) | Playwright and Test |
-| H2 | Dishes: "Stop selling" on "Bún bò Huế", then "Sell again" (M2) | At the end with "Not sold", then back in the list by name (AC196) | Playwright and Test (shop part); "customers do not see it" planned for M2-4 |
+| H2 | Dishes: "Stop selling" on "Bún bò Huế", then "Sell again" (M2) | At the end with "Not sold", then back in the list by name (AC196) | Playwright and Test ("customers do not see it" since M2-4) |
 | H3 | Dishes: replace the photo of "Cá kho tộ", then "Remove photo"; a dish with no drawing removes its photo (M2) | New photo; then the drawing; with no drawing a plain rice bowl (AC197) | Playwright and Test |
 | H4 | Rules: add "Tráng miệng", move it above "Canh", Save; delete it, Save; delete "Canh", which has a dish no longer sold, Save (M2) | Saved in its place, then deleted; deleting "Canh" refused with "This group still has dishes; move them to another group first" (AC198) | Playwright and Test |
 | H5 | Dishes: add " trứng chiên " while "Trứng chiên" is not sold; Rules: add " rau " and an empty name, Save (M2) | "A dish with this name already exists"; "A group with this name already exists" and "Required"; nothing saved (AC199) | Playwright and Test |
@@ -487,7 +487,7 @@ Written with the Lead's answers to the open points of PR M2-2, the Days and Sett
 
 | # | Steps | Expected | How run |
 |---|---|---|---|
-| J1 | Thursday's menu has Cơm sườn ram (ready meal and build-your-own, on the menu as a ready meal), Trứng chiên (build-your-own, "Món mặn") and Bún bò Huế (ready meal); on Dishes untick "Ready meal" on Cơm sườn ram, move Trứng chiên to "Rau"; another case "Stop selling" on Bún bò, then "Sell again" (M2) | Days: Cơm sườn ram with "No longer a ready meal"; Bún bò with "Not sold"; after "Sell again" Bún bò back on Thursday as a ready meal (AC222) | Playwright and Test (shop part); the customers' part planned for M2-4 |
+| J1 | Thursday's menu has Cơm sườn ram (ready meal and build-your-own, on the menu as a ready meal), Trứng chiên (build-your-own, "Món mặn") and Bún bò Huế (ready meal); on Dishes untick "Ready meal" on Cơm sườn ram, move Trứng chiên to "Rau"; another case "Stop selling" on Bún bò, then "Sell again" (M2) | Days: Cơm sườn ram with "No longer a ready meal"; Bún bò with "Not sold"; after "Sell again" Bún bò back on Thursday as a ready meal (AC222) | Playwright and Test (the customers' part since M2-4) |
 | J2 | Friday 27/11: open the Days screen (M2) | Friday 27/11 to Thursday 3/12 only (AC223) | Playwright (at 06:30 in Vietnam, the server in UTC) and Test |
 | J3 | New app, Monday has a menu: open Settings, then Monday on Days (M2) | Default cutoff 09:30; Monday's cutoff 09:30 (AC224) | Playwright and Test |
 | J4 | Settings: empty account number; Vietcombank, "0071 000 123456", "Quán Cơm Lá", then "Quán Cơm Lá & Co"; "12345", "00710001234567890123", "0071abc"; holder of 51 characters (M2) | "Required"; "0071000123456" and "QUAN COM LA" saved ("Quán Cơm Lá & Co" as "QUAN COM LA & CO"); "Only 6–19 digits" three times; "At most 50 characters" (AC225) | Playwright and Test |
@@ -499,12 +499,12 @@ Written with the Lead's answers to the open points of PR M2-2, the Days and Sett
 | J10 | Cutoff "9:30", "0930", "25:00", "abc", "9h30", "9.30", "930" on Settings and on a day (M2) | "0930" typed shows "09:30" while typed; on each screen: "09:30" twice; "Not a valid time, for example 09:30" five times, nothing saved (AC231) | Playwright (the ":" on both screens, the refused values on Settings) and Test (both screens) |
 | J11 | 13:00, today past 09:30, no order of today: untick Bún bò on today, Save (M2) | Saved without Bún bò; cutoff field locked with "Past the cutoff, cannot be changed" (AC232) | Playwright and Test |
 | J12 | Tuesday's own cutoff 10:30: empty the field, Save; then default 10:00 (M2) | Empty with "Default 09:30", Tuesday 09:30; then 10:00 (AC233) | Playwright and Test |
-| J13 | Monday's menu has Trứng chiên as build-your-own; on Dishes untick "Build-your-own dish" (it stays a ready meal) (M2) | Days: Trứng chiên with its build-your-own tick and "No longer a build-your-own dish" (AC234) | Playwright and Test (shop part); the customers' part planned for M2-4 |
+| J13 | Monday's menu has Trứng chiên as build-your-own; on Dishes untick "Build-your-own dish" (it stays a ready meal) (M2) | Days: Trứng chiên with its build-your-own tick and "No longer a build-your-own dish" (AC234) | Playwright and Test (the customers' part since M2-4) |
 | J14 | 09:20, cutoff 09:30: open today, untick Bún bò, type 10:00, Save at 09:40; Save again (M2) | Nothing saved, field locked, empty with "Default 09:30", and "Past the cutoff, cannot be changed", Bún bò still unticked; then the menu saved (AC235) | Playwright and Test |
 | J15 | 23:58 on 26/11: open 26/11, tick a dish, Save at 00:01 on 27/11 (M2) | "This day has passed", nothing saved, 27/11 to 3/12 shown (AC236) | Playwright and Test |
 | J16 | Thursday's menu has Bún bò Huế not sold; Cá kho tộ and Ấp chả sold: open Thursday (M2) | Ấp chả, Bún bò Huế "Not sold", Cá kho tộ (AC237) | Playwright and Test |
-| J17 | Today's menu has only Bún bò Huế, "Stop selling" on it; at 10:00 today's own cutoff 09:00, Save; a customer opens the week (M2) | No question, cutoff saved; today's card 1 dish, Bún bò "Not sold"; the customer sees "no menu yet" (AC238) | Test (no question, the card counting the hidden dish); the card also in Playwright (J1); the customers' part planned for M2-4 |
-| J18 | Thursday's menu has Cơm sườn ram as a ready meal, "Stop selling" on it: open Thursday, tick "Build-your-own dish", Save; "Sell again" (M2) | Both ticks with "Not sold"; both kinds saved; customers see it in both kinds only after "Sell again" (AC239) | Playwright and Test (shop part); the customers' part planned for M2-4 |
+| J17 | Today's menu has only Bún bò Huế, "Stop selling" on it; at 10:00 today's own cutoff 09:00, Save; a customer opens the week (M2) | No question, cutoff saved; today's card 1 dish, Bún bò "Not sold"; the customer sees "no menu yet" (AC238) | Test (no question, the card counting the hidden dish); the card also in Playwright (J1); the customers' part Playwright and Test since M2-4 |
+| J18 | Thursday's menu has Cơm sườn ram as a ready meal, "Stop selling" on it: open Thursday, tick "Build-your-own dish", Save; "Sell again" (M2) | Both ticks with "Not sold"; both kinds saved; customers see it in both kinds only after "Sell again" (AC239) | Playwright and Test (the customers' part since M2-4) |
 
 ## 30. Open points of M2-3 (CN-84)
 
@@ -531,11 +531,11 @@ Written with the Lead's answers to the open points of PR M2-4, the customer's we
 
 | # | Steps | Expected | How run |
 |---|---|---|---|
-| U1 | Lan (complete profile) signs in at 08:00; Monday open until 09:30: open Monday, then "Build your own rice plate" (M2) | `/` is the week with "Xin chào, Lan" and "Ordering in the real app comes in a later version" above it, no greeting card; day menu and plate builder with prices, no "Add", no quantity field, no cart card; header menu "This week", "Profile", "Sign out" (AC252) | Planned |
-| U2 | Tuesday has only Bún bò Huế ("Hue beef noodle soup") and Cơm gà (no English name), ready meals; Wednesday only build-your-own dishes: open Tuesday in VI, then in EN, then Wednesday (M2) | Tuesday: no "Build your own rice plate" card; Bún bò Huế, Cơm gà in VI; Cơm gà, Hue beef noodle soup in EN; Wednesday: no "Ready meals" part (AC253) | Planned |
-| U3 | Monday has Rau muống xào (group "Rau") and no "Món mặn" dish (minimum 1), base price 35,000: open the plate builder, pick Rau muống xào (M2) | "Món mặn" shown with "No dish in this group today"; price 35,000 + its surcharge; "Món mặn: pick at least 1", plate not valid (AC254) | Planned |
-| U4 | Only Bún bò Huế (ready meal, 45,000) on today's menu, the rules screen never saved: the customer opens today (M2) | Bún bò Huế at 45,000; no "Build your own rice plate" card (AC255) | Planned |
-| U5 | Thursday has Trứng chiên, Cá kho tộ ("Món mặn") and Rau muống xào ("Rau") as build-your-own dishes: open the week, Thursday, its plate builder (M2) | Week card and build-your-own card: Cá kho tộ, Rau muống xào, Trứng chiên; "Món mặn": Cá kho tộ, Trứng chiên (AC256) | Planned |
-| U6 | Groups "Món mặn" then "Rau", base price 35,000: open a day with build-your-own dishes (M2) | The card: from 35,000, steamed rice included, you pick Món mặn, Rau (AC257) | Planned |
-| U7 | Today's cutoff 09:30, build-your-own dishes today, base price 35,000: at 10:00 open today's plate builder (M2) | Not-open notice; every dish disabled; price 35,000 (AC258) | Planned |
-| U8 | Hoa (0912345678, hoa@example.com), email confirmed, no profile saved: open `/` (M2) | "Xin chào, 0912 345 678" above the week (AC259) | Planned |
+| U1 | Lan (complete profile) signs in at 08:00; Monday open until 09:30: open Monday, then "Build your own rice plate" (M2) | `/` is the week with "Xin chào, Lan" and "Ordering in the real app comes in a later version" above it, no greeting card; day menu and plate builder with prices, no "Add", no quantity field, no cart card; header menu "This week", "Profile", "Sign out"; a shop account on `/forgot-password` or `/auth/expired` has no "This week" or "Profile" (AC252, B80) | Playwright and Test |
+| U2 | Tuesday has only Bún bò Huế ("Hue beef noodle soup") and Cơm gà (no English name), ready meals; Wednesday only build-your-own dishes: open Tuesday in VI, then in EN, then Wednesday (M2) | Tuesday: no "Build your own rice plate" card; Bún bò Huế, Cơm gà in VI; Cơm gà, Hue beef noodle soup in EN; Wednesday: no "Ready meals" part (AC253) | Playwright and Test |
+| U3 | Monday has Rau muống xào (group "Rau") and no "Món mặn" dish (minimum 1), base price 35,000: open the plate builder, pick Rau muống xào (M2) | "Món mặn" shown with "No dish in this group today"; price 35,000 + its surcharge; "Món mặn: pick at least 1", plate not valid (AC254); a group of minimum 0 with no dish ("Canh") shows the same note and leaves the plate valid (BR-9, B81) | Playwright and Test |
+| U4 | Only Bún bò Huế (ready meal, 45,000) on today's menu, the rules screen never saved: the customer opens today (M2) | Bún bò Huế at 45,000; no "Build your own rice plate" card (AC255) | Test (the e2e database always has a base price saved by the earlier test files) |
+| U5 | Thursday has Trứng chiên, Cá kho tộ ("Món mặn") and Rau muống xào ("Rau") as build-your-own dishes: open the week, Thursday, its plate builder (M2) | Week card and build-your-own card: Cá kho tộ, Rau muống xào, Trứng chiên; "Món mặn": Cá kho tộ, Trứng chiên (AC256) | Playwright and Test |
+| U6 | Groups "Món mặn" then "Rau", base price 35,000: open a day with build-your-own dishes (M2) | The card: from 35,000, steamed rice included, you pick Món mặn, Rau (AC257) | Playwright and Test |
+| U7 | Today's cutoff 09:30, build-your-own dishes today, base price 35,000: at 10:00 open today's plate builder (M2) | Not-open notice; every dish disabled; price 35,000 (AC258) | Playwright and Test |
+| U8 | Hoa (0912345678, hoa@example.com), email confirmed, no profile saved: open `/` (M2) | "Xin chào, 0912 345 678" above the week (AC259) | Playwright |
