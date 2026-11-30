@@ -38,6 +38,13 @@ const unsupported = (async (): Promise<ActionResult> => ({ ok: false, error: 'no
  */
 function ProfileProvider({ state, children }: { state: State; children: ReactNode }) {
   const [list, setList] = useState<Building[]>(state.buildings)
+  // The list is kept from the first render (D5, B76) and loaded again when the page is refreshed,
+  // for example after a Save refused a building merged meanwhile (CN-84, AC251).
+  const [from, setFrom] = useState(state.buildings)
+  if (from !== state.buildings) {
+    setFrom(state.buildings)
+    setList(state.buildings)
+  }
   const [pending, start] = useTransition()
   const app = useMemo<AppValue>(
     () => ({
@@ -91,11 +98,24 @@ function ProfileProvider({ state, children }: { state: State; children: ReactNod
             if (r.ok && r.id) {
               const id = r.id
               const typed = address.trim()
-              // A new building joins the list; one reused gets the new address typed, if any (AC193).
+              const picked = r.building
+              // A new building joins the list; a pending one reused gets the new address typed, if any
+              // (AC193); an approved one of that name is picked unchanged, as the server sent it (CN-84, AC242).
               setList((l) =>
                 l.some((b) => b.id === id)
-                  ? l.map((b) => (b.id === id && typed ? { ...b, address: typed } : b))
-                  : [...l, { id, name: name.trim(), address: typed, deliveryTime: null, past: [], state: 'pending', proposedBy: state.me }],
+                  ? l.map((b) => (b.id === id && typed && b.state === 'pending' ? { ...b, address: typed } : b))
+                  : [
+                      ...l,
+                      picked ?? {
+                        id,
+                        name: name.trim(),
+                        address: typed,
+                        deliveryTime: null,
+                        past: [],
+                        state: 'pending',
+                        proposedBy: state.me,
+                      },
+                    ],
               )
             }
             resolve(r)

@@ -3,12 +3,24 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { DayLabel, RefundToView, refundTime } from '@/components/parts'
-import { Badge, Button, Card, ConfirmButton, PageTitle, TextInput } from '@/components/ui'
-import { declinePreview, findCustomer, isActive, matchesSearch, newestFirst, refundList } from '@/domain/logic'
-import { hhmm, parseHhmm } from '@/domain/time'
+import { Badge, Button, Card, ConfirmButton, Notice, PageTitle } from '@/components/ui'
+import { formatCutoff, maskCutoff, parseCutoff } from '@/domain/days'
+import type { SetupError } from '@/domain/dishes'
+import {
+  declinePreview,
+  declinedToList,
+  findCustomer,
+  isActive,
+  matchesSearch,
+  newestFirst,
+  nobodyPicked,
+  refundList,
+  timeChangedToday,
+} from '@/domain/logic'
 import type { Building } from '@/domain/types'
 import { useActions, useApp } from '@/screens/app'
 import { MarkRefundedButtons, OrderSearch } from './common'
+import { SetupField } from './setup'
 
 /** S-S10 Refunds: Needs refund with amount, reason, customer phone; mark Refunded (BR-21). */
 export function RefundsScreen() {
@@ -107,17 +119,40 @@ export function RefundsScreen() {
   )
 }
 
-/** S-S5 Buildings: approved ones with delivery times; pending ones to approve or decline (BR-16 – BR-18). */
-export function BuildingsScreen() {
+const byName = new Intl.Collator('vi')
+
+/** A delivery time typed as the cutoff field (CN-83, CN-84): "1130" shows "11:30" while typed; required. */
+function readTime(raw: string): { value: number } | { error: SetupError } {
+  const r = parseCutoff(raw)
+  return 'value' in r ? r : { error: r.error === 'required' ? 'required' : 'badDeliveryTime' }
+}
+
+/**
+ * S-S5 Buildings (BR-16 – BR-18, CN-61, CN-84): "Add building"; the pending buildings A–Z, each with
+ * its address and delivery time to approve; the approved ones by delivery time, the new one when a
+ * card shows two (AC250), then name; the declined ones A–Z, only to look at. Shared by the
+ * prototype and the real screen, which has no "Decline" until M4 (`decline` false).
+ */
+export function BuildingsScreen({ decline = true }: { decline?: boolean }) {
   const { s, m } = useApp()
-  const pending = s.buildings.filter((b) => b.state === 'pending')
-  const approved = s.buildings.filter((b) => b.state === 'approved').sort((a, b) => (a.deliveryTime ?? 0) - (b.deliveryTime ?? 0))
-  const declined = s.buildings.filter((b) => b.state === 'declined')
+  const [gone, setGone] = useState(false)
+  const pending = s.buildings.filter((b) => b.state === 'pending').sort((a, b) => byName.compare(a.name, b.name))
+  const approved = s.buildings
+    .filter((b) => b.state === 'approved')
+    .sort((a, b) => (a.deliveryTime ?? 0) - (b.deliveryTime ?? 0) || byName.compare(a.name, b.name))
+  const declined = declinedToList(s).sort((a, b) => byName.compare(a.name, b.name))
+  // Shown after a refused tap, until the next tap (B77).
+  const onGone = setGone
 
   return (
     <>
       <PageTitle title={m.buildings.title} intro={m.buildings.timeNote} />
-      <AddBuilding />
+      {gone && (
+        <div role="alert" className="mb-4">
+          <Notice tone="chili">{m.errors.buildingGone}</Notice>
+        </div>
+      )}
+      <AddBuilding onGone={onGone} />
       {pending.length > 0 && (
         <section className="mb-8">
           <h2 className="mb-2 text-lg font-bold">
@@ -125,7 +160,7 @@ export function BuildingsScreen() {
           </h2>
           <div className="grid gap-3 lg:grid-cols-2">
             {pending.map((b) => (
-              <BuildingCard key={b.id} building={b} />
+              <BuildingCard key={b.id} building={b} decline={decline} onGone={onGone} />
             ))}
           </div>
         </section>
@@ -134,7 +169,7 @@ export function BuildingsScreen() {
         <h2 className="mb-2 text-lg font-bold">{m.buildings.approved}</h2>
         <div className="grid gap-3 lg:grid-cols-2">
           {approved.map((b) => (
-            <BuildingCard key={b.id} building={b} />
+            <BuildingCard key={b.id} building={b} decline={decline} onGone={onGone} />
           ))}
         </div>
       </section>
@@ -143,9 +178,7 @@ export function BuildingsScreen() {
           <h2 className="mb-2 text-lg font-bold">{m.buildings.declined}</h2>
           <ul className="text-[15px] text-muted">
             {declined.map((b) => (
-              <li key={b.id}>
-                {b.name} · {b.address}
-              </li>
+              <li key={b.id}>{b.address ? `${b.name} · ${b.address}` : b.name}</li>
             ))}
           </ul>
         </section>
@@ -154,31 +187,63 @@ export function BuildingsScreen() {
   )
 }
 
-/** "Add building": name, address and delivery time; approved at once (CN-61). */
-function AddBuilding() {
+type AddErrors = { name?: SetupError; time?: SetupError }
+
+/**
+ * "Add building": name (required, no length limit), address (optional) and delivery time; approved
+ * at once (CN-61, CN-84, AC240). The name of an approved or pending building is refused (AC241).
+ */
+function AddBuilding({ onGone }: { onGone: (gone: boolean) => void }) {
   const { m } = useApp()
   const { addBuilding, pending } = useActions()
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
-  const [time, setTime] = useState('11:30')
-  const minutes = parseHhmm(time)
+  const [time, setTime] = useState('')
+  const [errors, setErrors] = useState<AddErrors>({})
+  const add = async () => {
+    onGone(false)
+    const t = readTime(time)
+    const next: AddErrors = { name: name.trim() ? undefined : 'required', time: 'error' in t ? t.error : undefined }
+    setErrors(next)
+    if (next.name || !('value' in t)) return
+    const r = await addBuilding(name, address, t.value)
+    if (r.ok) {
+      setName('')
+      setAddress('')
+      setTime('')
+    } else if (r.error === 'buildingExists') setErrors({ name: 'buildingExists' })
+    else if (r.error === 'buildingMissing') setErrors({ name: 'required' })
+  }
   return (
     <section className="mb-8">
       <Card>
         <h2 className="mb-2 font-bold">{m.buildings.add}</h2>
-        <div className="flex flex-wrap items-end gap-2">
-          <TextInput label={m.buildings.addName} value={name} onChange={(e) => setName(e.target.value)} />
-          <TextInput label={m.buildings.addAddress} value={address} onChange={(e) => setAddress(e.target.value)} />
-          <TextInput label={m.buildings.deliveryTime} type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-36" />
-          <Button
-            disabled={pending || minutes === null || !name.trim()}
-            onClick={async () => {
-              if ((await addBuilding(name, address, minutes!)).ok) {
-                setName('')
-                setAddress('')
-              }
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_9rem_auto] sm:items-start">
+          <SetupField
+            id="building-new-name"
+            label={m.buildings.addName}
+            value={name}
+            onChange={(v) => {
+              setName(v)
+              setErrors((e) => ({ ...e, name: undefined }))
             }}
-          >
+            error={errors.name}
+            m={m}
+          />
+          <SetupField id="building-new-address" label={m.buildings.addAddress} value={address} onChange={setAddress} m={m} />
+          <SetupField
+            id="building-new-time"
+            label={m.buildings.deliveryTime}
+            value={time}
+            numeric
+            onChange={(v) => {
+              setTime(maskCutoff(v))
+              setErrors((e) => ({ ...e, time: undefined }))
+            }}
+            error={errors.time}
+            m={m}
+          />
+          <Button className="sm:mt-7" disabled={pending} onClick={add}>
             {m.buildings.addSave}
           </Button>
         </div>
@@ -187,43 +252,102 @@ function AddBuilding() {
   )
 }
 
-function BuildingCard({ building: b }: { building: Building }) {
+function BuildingCard({ building: b, decline, onGone }: { building: Building; decline: boolean; onGone: (gone: boolean) => void }) {
   const { s, m } = useApp()
   const { approveBuilding, setDeliveryTime, pending } = useActions()
-  const [time, setTime] = useState(b.deliveryTime !== null ? hhmm(b.deliveryTime) : '11:30')
-  const minutes = parseHhmm(time)
+  const isPending = b.state === 'pending'
+  // Empty at first, when approving and when changing the time (CN-84, AC244).
+  const [time, setTime] = useState('')
+  const [address, setAddress] = useState(b.address)
+  // The customer's address as the page last loaded it: it replaces the field until the shop types in it (B78).
+  const [typed, setTyped] = useState(false)
+  const [from, setFrom] = useState(b.address)
+  if (from !== b.address) {
+    setFrom(b.address)
+    if (!typed) setAddress(b.address)
+  }
+  const [error, setError] = useState<SetupError | undefined>()
+  // An approved building already has this name (B78): approving is refused.
+  const [exists, setExists] = useState(false)
   const waiting = s.orders.filter((o) => o.buildingId === b.id && isActive(o.status) && o.status === 'placed').length
   const proposer = b.proposedBy ? findCustomer(s, b.proposedBy)?.name : null
+  const changed = timeChangedToday(s, b)
+  const fmt = (t: number | null) => (t === null ? '' : formatCutoff(t))
+
+  const send = async () => {
+    // The messages of an earlier tap go with this one (B77, B78).
+    setExists(false)
+    onGone(false)
+    const t = readTime(time)
+    if ('error' in t) return setError(t.error)
+    const r = isPending ? await approveBuilding(b.id, address, t.value) : await setDeliveryTime(b.id, t.value)
+    if (r.ok) setTime('')
+    else if (r.error === 'buildingGone') onGone(true)
+    else if (r.error === 'buildingExists') setExists(true)
+  }
 
   return (
-    <Card className={b.state === 'pending' ? 'ring-turmeric/50' : undefined}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-[17px] font-bold">{b.name}</p>
-          <p className="text-sm text-muted">{b.address}</p>
-          {b.state === 'pending' && proposer && <p className="mt-1 text-sm">{m.buildings.proposedBy(proposer)}</p>}
+    <Card className={isPending ? 'ring-turmeric/50' : undefined}>
+      <div className="flex flex-wrap items-start justify-between gap-2" data-building={b.name}>
+        <div className="min-w-0">
+          <p className="text-[17px] font-bold break-words">{b.name}</p>
+          {!isPending && <p className="text-sm break-words text-muted">{b.address || m.buildings.noAddress}</p>}
+          {isPending && proposer && <p className="mt-1 text-sm">{m.buildings.proposedBy(proposer)}</p>}
+          {isPending && nobodyPicked(s, b.id) && <p className="mt-1 text-sm text-turmeric-ink">{m.buildings.nobodyPicked}</p>}
+          {!isPending && (
+            <p className="mt-1 text-sm font-semibold" data-time>
+              {changed ? m.buildings.todayThenTomorrow(fmt(changed.today), fmt(changed.next)) : m.buildings.timeIs(fmt(b.deliveryTime))}
+            </p>
+          )}
         </div>
-        {b.state === 'pending' && waiting > 0 && <Badge tone="turmeric">{m.buildings.orders(waiting)}</Badge>}
+        {isPending && waiting > 0 && <Badge tone="turmeric">{m.buildings.orders(waiting)}</Badge>}
       </div>
-      <div className="mt-3 flex flex-wrap items-end gap-2">
-        <TextInput label={m.buildings.deliveryTime} type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-36" />
-        {b.state === 'pending' ? (
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_9rem] sm:items-start">
+        {isPending && (
+          <SetupField
+            id={`building-${b.id}-address`}
+            label={m.buildings.addAddress}
+            value={address}
+            onChange={(v) => {
+              setAddress(v)
+              setTyped(true)
+            }}
+            m={m}
+          />
+        )}
+        <SetupField
+          id={`building-${b.id}-time`}
+          label={m.buildings.deliveryTime}
+          value={time}
+          numeric
+          onChange={(v) => {
+            setTime(maskCutoff(v))
+            setError(undefined)
+          }}
+          error={error}
+          m={m}
+          className={isPending ? undefined : 'sm:col-start-2'}
+        />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {isPending ? (
           <>
-            <Button disabled={pending || minutes === null} onClick={() => approveBuilding(b.id, minutes!)}>
+            <Button disabled={pending} onClick={send}>
               {m.buildings.approve}
             </Button>
-            <DeclineButton building={b} />
+            {decline && <DeclineButton building={b} />}
           </>
         ) : (
-          <Button
-            variant="secondary"
-            disabled={pending || minutes === null || minutes === b.deliveryTime}
-            onClick={() => setDeliveryTime(b.id, minutes!)}
-          >
+          <Button variant="secondary" disabled={pending} onClick={send}>
             {m.buildings.save}
           </Button>
         )}
       </div>
+      {exists && (
+        <p role="alert" className="mt-2 text-[13px] font-medium text-chili">
+          {m.shopSetup.field.buildingExists}
+        </p>
+      )}
     </Card>
   )
 }

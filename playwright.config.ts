@@ -15,9 +15,11 @@ export default defineConfig({
   // days.spec.ts run one after the other in their own projects, each file in order, while every
   // other file runs in parallel as before (B74).
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/dishes\.spec\.ts/, /days\.spec\.ts/] },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/dishes\.spec\.ts/, /days\.spec\.ts/, /buildings\.spec\.ts/] },
     { name: 'dishes', use: { ...devices['Desktop Chrome'] }, testMatch: /dishes\.spec\.ts/ },
     { name: 'days', use: { ...devices['Desktop Chrome'] }, testMatch: /days\.spec\.ts/, dependencies: ['dishes'] },
+    // Approved buildings show in every customer's list, so buildings.spec.ts runs after the others (B76).
+    { name: 'buildings', use: { ...devices['Desktop Chrome'] }, testMatch: /buildings\.spec\.ts/, dependencies: ['chromium', 'days'] },
   ],
   webServer: {
     // The script imports a .ts file of src/; the package has no "type", so Node warns once.

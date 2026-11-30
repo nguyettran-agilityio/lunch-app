@@ -36,6 +36,13 @@
       "when": 1795775887784,
       "tag": "0004_days_and_menus",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796008012780,
+      "tag": "0005_building_times",
+      "breakpoints": true
     }
   ]
 }

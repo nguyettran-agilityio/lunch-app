@@ -1,4 +1,4 @@
-// The shop home (B61): a greeting, the real shop screens of M2-1 and M2-2 (Dishes, Build-your-own rules, Days, Settings) and
+// The shop home (B61): a greeting, the real shop screens of M2-1 to M2-3 (Dishes, Build-your-own rules, Days, Settings, Buildings) and
 // the link to the prototype. A customer who opens it is sent to / (CN-68), by proxy.ts and here.
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -37,6 +37,9 @@ async function ShopHome() {
           </Link>
           <Link href="/shop/settings" className={`${link} bg-leaf text-on-leaf hover:bg-leaf-dark`}>
             {s.navSettings}
+          </Link>
+          <Link href="/shop/buildings" className={`${link} bg-leaf text-on-leaf hover:bg-leaf-dark`}>
+            {s.navBuildings}
           </Link>
           <Link href="/proto/shop" className={`${link} text-leaf ring-1 ring-leaf hover:bg-leaf-soft`}>
             {m.openPrototype}

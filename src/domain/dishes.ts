@@ -25,6 +25,9 @@ export type SetupError =
   | 'screenChanged'
   // The Days and Settings screens, S-S3 and S-S4 (CN-83, PR M2-2).
   | 'badTime'
+  // The Buildings screen, S-S5 (CN-84, PR M2-3).
+  | 'badDeliveryTime'
+  | 'buildingExists'
   | 'accountDigits'
   | 'holderTooLong'
   | 'pastCutoff'

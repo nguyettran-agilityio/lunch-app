@@ -21,6 +21,7 @@ import {
 import type { Lang } from '@/domain/types'
 import { inTransaction, type AnyDb } from '@/server/db/client'
 import { authMailLog, buildings, profiles, usedResetLinks } from '@/server/db/schema'
+import { lockBuildings } from '@/server/locks'
 import type { AuthProvider, ResetLink } from './provider'
 import { RESET_LINK_MS, resetDigest } from './reset-cookies'
 import { roleOf } from './role'
@@ -435,6 +436,8 @@ export async function saveProfile(deps: Deps, userId: string, input: ProfileInpu
 
 async function saveProfileLocked(deps: Deps, userId: string, input: ProfileInput): Promise<ProfileState> {
   const { db, auth, at } = deps
+  // Before the row lock: the building checked below cannot be merged away until this Save ends (B76).
+  await lockBuildings(db)
   const [p] = await db.select().from(profiles).where(eq(profiles.id, userId)).for('update')
   if (!p) return { status: 'error', fields: {}, notice: { code: 'noAccount' } }
   const fields: Partial<Record<keyof ProfileInput, FieldError>> = {}

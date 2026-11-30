@@ -96,7 +96,7 @@ const protoActions: { [K in keyof Actions]: (...args: Parameters<Actions[K]>) =>
   giveCashBack: (id) => apply((s) => logic.giveCashBack(s, id)),
   seeRefundReminder: () => change((s) => ({ ...s, ...logic.seeRefundReminder(s) })),
   addBuilding: (name, address, deliveryTime) => apply((s, newId) => logic.addBuilding(s, name, address, deliveryTime, newId)),
-  approveBuilding: (id, deliveryTime) => apply((s) => logic.approveBuilding(s, id, deliveryTime)),
+  approveBuilding: (id, address, deliveryTime) => apply((s) => logic.approveBuilding(s, id, address, deliveryTime)),
   setDeliveryTime: (id, deliveryTime) => apply((s) => logic.setDeliveryTime(s, id, deliveryTime)),
   declineBuilding: (id) => apply((s, newId) => logic.declineBuilding(s, id, newId)),
   setShopDay: (date) => change((s) => ({ ...s, shopDay: date })),

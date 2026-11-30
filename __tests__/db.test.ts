@@ -63,6 +63,8 @@ describe('first migration', () => {
     )
     expect(rows).toEqual([
       { relname: 'auth_mail_log', relrowsecurity: true },
+      // PR M2-3 (B76).
+      { relname: 'building_times', relrowsecurity: true },
       { relname: 'buildings', relrowsecurity: true },
       // PR M2-2 (B73).
       { relname: 'day_menu', relrowsecurity: true },

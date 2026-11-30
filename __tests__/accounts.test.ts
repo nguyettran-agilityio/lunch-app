@@ -718,6 +718,23 @@ describe('the profile, S-C2 (BR-29a)', () => {
     ...over,
   })
 
+  it('AC251 L12 a Save with a pending building merged meanwhile: "Required" under the building, nothing saved', async () => {
+    const id = await lan()
+    const MINE = '00000000-0000-4000-8000-0000000000b3'
+    await t.db.insert(buildings).values([
+      { id: B2, name: 'Tòa ABC', state: 'pending', proposedBy: null },
+      { id: MINE, name: ' tòa abc ', state: 'pending', proposedBy: id },
+    ])
+    const { approveBuilding } = await import('@/server/buildings')
+    const r = await approveBuilding({ db: t.db, ctx: { me: id, lang: 'vi', clock: { today: '2026-11-27', minutes: 600 } } }, B2, '', 690)
+    expect(r).toEqual({ ok: true })
+    expect(await saveProfile(deps(), id, input({ buildingId: MINE }))).toMatchObject({
+      status: 'error',
+      fields: { buildingId: 'required' },
+    })
+    expect(await profileOf('lan@gmail.com')).toMatchObject({ buildingId: B1 })
+  })
+
   it('AC177 K7 a new email: saved, the link sent to it only, logged for the 60-second wait', async () => {
     const id = await lan()
     expect(await saveProfile(deps(), id, input({ email: 'Lan2@Gmail.com' }))).toEqual({ status: 'saved', wasComplete: true })

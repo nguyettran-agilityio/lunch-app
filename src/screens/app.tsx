@@ -7,6 +7,7 @@ import { createContext, useContext } from 'react'
 import type { ErrorCode } from '@/domain/logic'
 import type { Messages } from '@/domain/i18n'
 import type {
+  Building,
   Clock,
   DateStr,
   EditDraft,
@@ -21,7 +22,8 @@ import type {
   State,
 } from '@/domain/types'
 
-export type ActionResult = { ok: true; id?: string; order?: Order } | { ok: false; error: ErrorCode }
+/** `building`: the approved building "Propose this building" picked, as the list shows it (CN-84, AC242). */
+export type ActionResult = { ok: true; id?: string; order?: Order; building?: Building } | { ok: false; error: ErrorCode }
 type Act<A extends unknown[]> = (...args: A) => Promise<ActionResult>
 
 /** Named actions with the arguments of the logic.ts functions, without the state and id generator. Each returns a Promise (B23). */
@@ -51,7 +53,7 @@ export type Actions = {
   giveCashBack: Act<[id: string]>
   seeRefundReminder: Act<[]>
   addBuilding: Act<[name: string, address: string, deliveryTime: number]>
-  approveBuilding: Act<[id: string, deliveryTime: number]>
+  approveBuilding: Act<[id: string, address: string, deliveryTime: number]>
   setDeliveryTime: Act<[id: string, deliveryTime: number]>
   declineBuilding: Act<[id: string]>
   setShopDay: Act<[date: DateStr]>

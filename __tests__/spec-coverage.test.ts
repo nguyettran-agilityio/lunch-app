@@ -45,18 +45,6 @@ const NO_AUTOMATED_TEST: Record<string, string> = {
   AC239: 'The shop part is tested since PR M2-2 (J18); what customers see needs the customer screens on real data, PR M2-4 of docs/plan.md',
   AC238:
     'The shop part and the question are tested since PR M2-2 (J17); what customers see needs the customer screens on real data, PR M2-4 of docs/plan.md',
-  AC240: 'The Buildings screen on real data (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC241: 'The Buildings screen on real data (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC242: 'A proposal with the name of an approved building (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC243: 'The Buildings screen on real data (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC244: 'The delivery time field (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC245: 'Delivery time changes past the cutoff (CN-84) are built in PR M2-3 of docs/plan.md',
-  AC246: 'Merging pending buildings on approval (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC247: 'The Buildings screen on real data (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC248: 'The Buildings screen on real data (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC249: 'The address field when approving (CN-84) is built in PR M2-3 of docs/plan.md',
-  AC250: 'Delivery time changes past the cutoff (CN-84) are built in PR M2-3 of docs/plan.md',
-  AC251: 'Two devices and a merged building (CN-84) are built in PR M2-3 of docs/plan.md',
 }
 
 type Criterion = { id: string; cited: string[] }
