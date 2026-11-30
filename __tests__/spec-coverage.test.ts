@@ -45,6 +45,14 @@ const NO_AUTOMATED_TEST: Record<string, string> = {
   AC239: 'The shop part is tested since PR M2-2 (J18); what customers see needs the customer screens on real data, PR M2-4 of docs/plan.md',
   AC238:
     'The shop part and the question are tested since PR M2-2 (J17); what customers see needs the customer screens on real data, PR M2-4 of docs/plan.md',
+  AC252: 'The week at / with no "Add" (CN-85) is built in PR M2-4 of docs/plan.md',
+  AC253: 'A day menu with one kind of dish, sorted A–Z (CN-85), is built in PR M2-4 of docs/plan.md',
+  AC254: 'A group with no dish that day on the plate builder (CN-85) is built in PR M2-4 of docs/plan.md',
+  AC255: 'A day menu with no base price saved (CN-85) is built in PR M2-4 of docs/plan.md',
+  AC256: 'Dish names A–Z everywhere a customer sees them (CN-85) is built in PR M2-4 of docs/plan.md',
+  AC257: 'The build-your-own card naming the shop’s groups (CN-85) is built in PR M2-4 of docs/plan.md',
+  AC258: 'The plate builder of a day past its cutoff on real data (CN-85) is built in PR M2-4 of docs/plan.md',
+  AC259: 'The greeting line above the week (CN-85) is built in PR M2-4 of docs/plan.md',
 }
 
 type Criterion = { id: string; cited: string[] }

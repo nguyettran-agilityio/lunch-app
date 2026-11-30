@@ -524,3 +524,18 @@ Written with the Lead's answers to the open points of PR M2-3, the Buildings scr
 | L10 | Minh's "Tòa MNO" pending with no address: type "5 Lý Thường Kiệt", 11:45, Approve; Vy's "Tòa PQR · 7 Hàng Bài": clear the address, Approve (M2) | Tòa MNO with "5 Lý Thường Kiệt"; Tòa PQR with no address (AC249) | Playwright and Test |
 | L11 | 10:00, cutoff 09:30, Tòa ABC 11:30, Tòa DEF 11:45: change Tòa ABC to 12:00 (M2) | Tòa DEF, then Tòa ABC with "Today 11:30 · from tomorrow 12:00" (AC250) | Playwright and Test |
 | L12 | Minh's profile open with his pending Tòa ABC, a shop device on his card: another device approves Lan's Tòa ABC; Minh saves; the first device approves Minh's card; before today's cutoff, two devices approve one building at 11:30 then 12:00 (M2) | "Required" and the new list for Minh; "This building no longer exists" and the list for the shop; 12:00 kept (AC251) | Playwright and Test |
+
+## 31. Open points of M2-4 (CN-85)
+
+Written with the Lead's answers to the open points of PR M2-4, the customer's week, day menu and plate builder on real data (X6). The letter U is used because G is already taken by the open points of `plan.md` and the rules of `decisions.md`.
+
+| # | Steps | Expected | How run |
+|---|---|---|---|
+| U1 | Lan (complete profile) signs in at 08:00; Monday open until 09:30: open Monday, then "Build your own rice plate" (M2) | `/` is the week with "Xin chào, Lan" and "Ordering in the real app comes in a later version" above it, no greeting card; day menu and plate builder with prices, no "Add", no quantity field, no cart card; header menu "This week", "Profile", "Sign out" (AC252) | Planned |
+| U2 | Tuesday has only Bún bò Huế ("Hue beef noodle soup") and Cơm gà (no English name), ready meals; Wednesday only build-your-own dishes: open Tuesday in VI, then in EN, then Wednesday (M2) | Tuesday: no "Build your own rice plate" card; Bún bò Huế, Cơm gà in VI; Cơm gà, Hue beef noodle soup in EN; Wednesday: no "Ready meals" part (AC253) | Planned |
+| U3 | Monday has Rau muống xào (group "Rau") and no "Món mặn" dish (minimum 1), base price 35,000: open the plate builder, pick Rau muống xào (M2) | "Món mặn" shown with "No dish in this group today"; price 35,000 + its surcharge; "Món mặn: pick at least 1", plate not valid (AC254) | Planned |
+| U4 | Only Bún bò Huế (ready meal, 45,000) on today's menu, the rules screen never saved: the customer opens today (M2) | Bún bò Huế at 45,000; no "Build your own rice plate" card (AC255) | Planned |
+| U5 | Thursday has Trứng chiên, Cá kho tộ ("Món mặn") and Rau muống xào ("Rau") as build-your-own dishes: open the week, Thursday, its plate builder (M2) | Week card and build-your-own card: Cá kho tộ, Rau muống xào, Trứng chiên; "Món mặn": Cá kho tộ, Trứng chiên (AC256) | Planned |
+| U6 | Groups "Món mặn" then "Rau", base price 35,000: open a day with build-your-own dishes (M2) | The card: from 35,000, steamed rice included, you pick Món mặn, Rau (AC257) | Planned |
+| U7 | Today's cutoff 09:30, build-your-own dishes today, base price 35,000: at 10:00 open today's plate builder (M2) | Not-open notice; every dish disabled; price 35,000 (AC258) | Planned |
+| U8 | Hoa (0912345678, hoa@example.com), email confirmed, no profile saved: open `/` (M2) | "Xin chào, 0912 345 678" above the week (AC259) | Planned |
