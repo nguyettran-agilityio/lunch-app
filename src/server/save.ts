@@ -7,7 +7,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { nameKey } from '@/domain/dishes'
 import type { Building, Dish, DishGroup, State } from '@/domain/types'
 import type { AnyDb } from '@/server/db/client'
-import { buildings, dishGroups, dishes } from '@/server/db/schema'
+import { buildingTimes, buildings, dishGroups, dishes, profiles } from '@/server/db/schema'
 
 const buildingColumns = (b: Building) => ({
   name: b.name,
@@ -52,8 +52,31 @@ export async function saveState(db: AnyDb, before: State, after: State): Promise
     if (!was) await db.insert(buildings).values({ id: b.id, ...buildingColumns(b) })
     else if (!same(buildingColumns, was, b)) await db.update(buildings).set(buildingColumns(b)).where(eq(buildings.id, b.id))
   }
+  // Earlier delivery times are only ever added (BR-18, B76): one row per building and day.
+  for (const b of after.buildings) {
+    const had = new Set((oldBuildings.get(b.id)?.past ?? []).map((e) => e.until))
+    const added = b.past.filter((e) => !had.has(e.until))
+    if (added.length)
+      await db
+        .insert(buildingTimes)
+        .values(added.map((e) => ({ buildingId: b.id, until: e.until, time: e.time })))
+        .onConflictDoNothing()
+  }
+  // A customer's default moved by a merge (CN-84, AC246), before the merged buildings are deleted.
+  const oldCustomers = new Map(before.customers.map((c) => [c.id, c]))
+  for (const c of after.customers) {
+    const was = oldCustomers.get(c.id)
+    if (was && was.buildingId !== c.buildingId)
+      await db
+        .update(profiles)
+        .set({ buildingId: c.buildingId || null })
+        .where(eq(profiles.id, c.id))
+  }
   const goneBuildings = before.buildings.filter((b) => !nowBuildings.has(b.id)).map((b) => b.id)
-  if (goneBuildings.length) await db.delete(buildings).where(inArray(buildings.id, goneBuildings))
+  if (goneBuildings.length) {
+    await db.delete(buildingTimes).where(inArray(buildingTimes.buildingId, goneBuildings))
+    await db.delete(buildings).where(inArray(buildings.id, goneBuildings))
+  }
 
   // Groups first, so a dish can point at a new group; deleted groups last, after the dishes moved.
   const oldGroups = new Map(before.groups.map((g) => [g.id, g]))

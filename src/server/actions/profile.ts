@@ -3,7 +3,6 @@
 // that check the session (a customer only, BR-15) and call the rules of `server/auth/accounts.ts`
 // and `domain/logic.ts`.
 import { randomUUID } from 'node:crypto'
-import { sql } from 'drizzle-orm'
 import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { afterSignIn } from '@/domain/account'
@@ -13,6 +12,7 @@ import { getAuthProvider } from '@/server/auth/provider'
 import { now } from '@/server/clock'
 import { getDb, inTransaction } from '@/server/db/client'
 import { loadProfileState } from '@/server/load'
+import { lockBuildings } from '@/server/locks'
 import { saveState } from '@/server/save'
 import { getLang } from '@/server/session'
 import type { ActionResult } from '@/screens/app'
@@ -40,7 +40,8 @@ export async function saveProfileAction(_prev: accounts.ProfileState, fd: FormDa
     buildingId: text(fd, 'buildingId'),
   })
   if (result.status === 'saved' && !result.wasComplete) redirect(afterSignIn({ role: 'customer', complete: true, next: text(fd, 'next') }))
-  if (result.status === 'saved') refresh()
+  // Also when the building was refused: it may have been merged meanwhile, and the list loads again (CN-84, AC251).
+  if (result.status === 'saved' || (result.status === 'error' && result.fields.buildingId)) refresh()
   return result
 }
 
@@ -63,13 +64,21 @@ export async function proposeBuildingAction(name: string, address: string): Prom
   const db = getDb()
   const clock = await now()
   return inTransaction(db, async (tx) => {
-    // One proposal of this customer at a time: two taps at once (two tabs) cannot both miss the
-    // pending building of that name and make two (CN-78, AC189).
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`propose-building:${c.user.id}`}))`)
+    // One building write at a time: two taps at once (two tabs) cannot both miss the pending
+    // building of that name and make two (CN-78, AC189), nor miss an approved one added or a
+    // building merged meanwhile (CN-84, B76).
+    await lockBuildings(tx)
     const before = await loadProfileState(tx, { me: c.user.id, lang: await getLang(), clock })
     const r = logic.proposeBuilding(before, name, address, () => randomUUID())
     if (!r.ok) return { ok: false, error: r.error }
     await saveState(tx, before, r.state)
+    // The approved building of that name (CN-84, AC242) may be missing from the list the page
+    // was opened with: it is sent back as it is, and the page loads the list again.
+    const picked = r.state.buildings.find((b) => b.id === r.id)
+    if (picked?.state === 'approved') {
+      refresh()
+      return { ok: true, id: r.id, building: picked }
+    }
     return { ok: true, id: r.id }
   })
 }

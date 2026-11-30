@@ -110,6 +110,9 @@ function AccountMenu({ lang, shop }: { lang: Lang; shop: boolean }) {
             <Link href="/shop/settings" className={item}>
               {s.navSettings}
             </Link>
+            <Link href="/shop/buildings" className={item}>
+              {s.navBuildings}
+            </Link>
           </nav>
         )}
         <form action={signOutAction}>

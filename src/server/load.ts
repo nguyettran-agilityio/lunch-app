@@ -3,10 +3,10 @@
 // the dishes and the shop settings; each milestone adds its entities.
 import 'server-only'
 import { and, asc, eq, inArray, or } from 'drizzle-orm'
-import type { DayRow } from '@/domain/days'
+import { dayCutoff, defaultCutoffOf, type DayRow } from '@/domain/days'
 import type { Building, Clock, DateStr, Dish, DishGroup, Lang, State } from '@/domain/types'
 import type { AnyDb } from '@/server/db/client'
-import { buildings, dayMenu, dishGroups, dishes, serviceDays, shopSettings } from '@/server/db/schema'
+import { buildingTimes, buildings, dayMenu, dishGroups, dishes, profiles, serviceDays, shopSettings } from '@/server/db/schema'
 
 export const toGroup = (r: typeof dishGroups.$inferSelect): DishGroup => ({
   id: r.id,
@@ -117,7 +117,7 @@ export const toBuilding = (r: Row): Building => ({
   name: r.name,
   address: r.address,
   deliveryTime: r.deliveryTime,
-  // Earlier delivery times are kept from M2 (BR-18); none in M1.
+  // Earlier delivery times (BR-18) are filled by `loadBuildingsState`; the profile does not need them.
   past: [],
   state: r.state,
   proposedBy: r.proposedBy,
@@ -134,6 +134,36 @@ export async function loadBuildings(db: AnyDb, me: string): Promise<Building[]> 
     .where(or(eq(buildings.state, 'approved'), and(eq(buildings.state, 'pending'), eq(buildings.proposedBy, me))))
     .orderBy(buildings.name)
   return rows.map(toBuilding)
+}
+
+/**
+ * What the Buildings screen and its rules need (S-S5, PR M2-3, B24): every building with its earlier
+ * delivery times, the customers with their default building (for "Proposed by" and the note of a
+ * building nobody picked, CN-84), and today's cutoff, its own or the default, for BR-18. A customer
+ * with no name yet is shown by their email (B76).
+ */
+export async function loadBuildingsState(db: AnyDb, ctx: { me: string; lang: Lang; clock: Clock }): Promise<State> {
+  const [rows, times, people, settings, [today]] = await Promise.all([
+    db.select().from(buildings),
+    db.select().from(buildingTimes),
+    db
+      .select({ id: profiles.id, name: profiles.name, email: profiles.email, phone: profiles.phone, buildingId: profiles.buildingId })
+      .from(profiles),
+    loadSettings(db),
+    loadDays(db, [ctx.clock.today]),
+  ])
+  const defaultCutoff = defaultCutoffOf(settings.defaultCutoff)
+  const base = emptyState(ctx)
+  return {
+    ...base,
+    settings: { ...base.settings, defaultCutoff },
+    days: [{ date: ctx.clock.today, menu: null, cutoff: dayCutoff(today, defaultCutoff), closed: today?.closed ?? false }],
+    buildings: rows.map((r) => ({
+      ...toBuilding(r),
+      past: times.filter((t) => t.buildingId === r.id).map((t) => ({ until: t.until, time: t.time })),
+    })),
+    customers: people.map((p) => ({ id: p.id, name: p.name ?? p.email, phone: p.phone ?? '', buildingId: p.buildingId ?? '' })),
+  }
 }
 
 /** A State with only the buildings filled: what the profile's rules need (B24, B29). */

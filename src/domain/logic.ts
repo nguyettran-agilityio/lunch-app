@@ -34,6 +34,8 @@ export type ErrorCode =
   | 'invalidPlate'
   | 'buildingPending'
   | 'buildingMissing'
+  | 'buildingExists'
+  | 'buildingGone'
   | 'notPlaced'
   | 'notConfirmed'
   | 'notPreparing'
@@ -255,6 +257,9 @@ const sameName = (a: string, b: string) => a.normalize('NFC').trim().toLowerCase
  */
 export function proposeBuilding(s: State, name: string, address: string, newId: NewId): Result {
   if (!name.trim()) return fail('buildingMissing')
+  // The approved building of that name wins: it is picked, and nothing is created or changed (CN-84, AC242).
+  const approved = s.buildings.find((b) => b.state === 'approved' && sameName(b.name, name))
+  if (approved) return ok(s, approved.id)
   const mine = s.buildings.find((b) => b.state === 'pending' && b.proposedBy === s.me && sameName(b.name, name))
   if (mine) {
     const newAddress = address.trim()
@@ -565,29 +570,81 @@ export function seeRefundReminder(s: State): State {
   return { ...s, refundReminderSeen: now(s) }
 }
 
-/** The shop adds a building itself: approved at once, with its delivery time, and every customer sees it (BR-16, BR-18, CN-61). */
+/**
+ * The shop adds a building itself: approved at once, with its delivery time, and every customer
+ * sees it (BR-16, BR-18, CN-61). The name is required with no length limit and the address is
+ * optional; the name of an approved or pending building is refused (CN-84, AC240, AC241).
+ */
 export function addBuilding(s: State, name: string, address: string, deliveryTime: number, newId: NewId): Result {
   if (!name.trim()) return fail('buildingMissing')
+  if (s.buildings.some((b) => b.state !== 'declined' && sameName(b.name, name))) return fail('buildingExists')
   const id = newId('b-new-')
   const b: Building = { id, name: name.trim(), address: address.trim(), deliveryTime, state: 'approved', proposedBy: null, past: [] }
   return ok({ ...s, buildings: [...s.buildings, b] }, id)
 }
 
-export function approveBuilding(s: State, id: string, deliveryTime: number): Result {
-  if (!findBuilding(s, id)) return fail('notFound')
-  return ok({ ...s, buildings: s.buildings.map((b) => (b.id === id ? { ...b, state: 'approved', deliveryTime } : b)) })
+/**
+ * The shop approves a pending building with the address of its card and a delivery time (BR-18,
+ * CN-84, AC249). Every other pending building of the same name is merged into it: the customers
+ * and the orders that had one of them now have this one, and those buildings are gone (AC246); a
+ * declined one is not merged. A building approved meanwhile from another device takes the time as
+ * a change of its delivery time, and one merged meanwhile is gone (AC251).
+ */
+export function approveBuilding(s: State, id: string, address: string, deliveryTime: number): Result {
+  const b = findBuilding(s, id)
+  if (!b || b.state === 'declined') return fail('buildingGone')
+  if (b.state === 'approved') return setDeliveryTime(s, id, deliveryTime)
+  // Another approved building of that name (data from before M2-3 only): refused (B78).
+  if (s.buildings.some((x) => x.id !== id && x.state === 'approved' && sameName(x.name, b.name))) return fail('buildingExists')
+  const merged = new Set(s.buildings.filter((x) => x.id !== id && x.state === 'pending' && sameName(x.name, b.name)).map((x) => x.id))
+  return ok({
+    ...s,
+    buildings: s.buildings
+      .filter((x) => !merged.has(x.id))
+      .map((x) => (x.id === id ? { ...x, state: 'approved', address: address.trim(), deliveryTime } : x)),
+    customers: s.customers.map((c) => (merged.has(c.buildingId) ? { ...c, buildingId: id } : c)),
+    orders: s.orders.map((o) => (merged.has(o.buildingId) ? { ...o, buildingId: id } : o)),
+  })
 }
 
-/** A new delivery time applies to days not yet past their cutoff (BR-18, OQ5). */
+/**
+ * A new delivery time applies to days not yet past their cutoff (BR-18, OQ5): the time a day
+ * already past its cutoff had is kept for it, and a second change on the same day keeps the time
+ * that day had at its cutoff (CN-84, AC245, B76).
+ */
 export function setDeliveryTime(s: State, id: string, deliveryTime: number): Result {
-  if (!findBuilding(s, id)) return fail('notFound')
+  // Only an approved building has its time changed; a pending one gets it when approved (BR-18).
+  if (findBuilding(s, id)?.state !== 'approved') return fail('buildingGone')
   const lastLocked = beforeCutoff(s, s.clock.today) ? addDays(s.clock.today, -1) : s.clock.today
   return ok({
     ...s,
     buildings: s.buildings.map((b) =>
-      b.id === id ? { ...b, deliveryTime, past: [...b.past, { until: lastLocked, time: b.deliveryTime }] } : b,
+      b.id !== id
+        ? b
+        : {
+            ...b,
+            deliveryTime,
+            past: b.past.some((e) => e.until === lastLocked) ? b.past : [...b.past, { until: lastLocked, time: b.deliveryTime }],
+          },
     ),
   })
+}
+
+/** Today's delivery time and the new one, when they differ: "Today 11:30 · from tomorrow 12:00" (CN-84, AC245). */
+export function timeChangedToday(s: State, b: Building): { today: number | null; next: number | null } | null {
+  const today = deliveryTimeOn(b, s.clock.today)
+  return today === b.deliveryTime ? null : { today, next: b.deliveryTime }
+}
+
+/** A pending building nobody has as their default and no order goes to (CN-84, AC243). */
+export function nobodyPicked(s: State, id: string): boolean {
+  return !s.customers.some((c) => c.buildingId === id) && !s.orders.some((o) => o.buildingId === id)
+}
+
+/** Declined buildings to list on S-S5: one that an approved building has the name of is left out (CN-84, AC248). */
+export function declinedToList(s: State): Building[] {
+  const approved = s.buildings.filter((b) => b.state === 'approved')
+  return s.buildings.filter((b) => b.state === 'declined' && !approved.some((a) => sameName(a.name, b.name)))
 }
 
 /** The delivery time that applies to a building on a given day. */

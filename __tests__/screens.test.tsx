@@ -747,10 +747,68 @@ describe('shop adds a building', () => {
     const show = await load(seed(today))
     const { BuildingsScreen } = await import('../src/screens/shop/RefundsBuildingsScreens')
     show(<BuildingsScreen />)
-    fireEvent.change(screen.getByLabelText('Tên tòa'), { target: { value: 'Tòa XYZ' } })
-    fireEvent.change(screen.getByLabelText('Địa chỉ'), { target: { value: '12 Lê Lợi' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Thêm tòa đã duyệt' }))
+    const add = screen.getByRole('heading', { name: 'Thêm tòa' }).parentElement!
+    fireEvent.change(within(add).getByLabelText('Tên tòa'), { target: { value: 'Tòa XYZ' } })
+    fireEvent.change(within(add).getByLabelText('Địa chỉ'), { target: { value: '12 Lê Lợi' } })
+    fireEvent.change(within(add).getByLabelText('Giờ giao'), { target: { value: '1145' } })
+    expect((within(add).getByLabelText('Giờ giao') as HTMLInputElement).value).toBe('11:45')
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm tòa' }))
     const approved = screen.getByRole('heading', { name: 'Đã duyệt' }).parentElement!
-    expect(within(approved).getByText('Tòa XYZ')).toBeTruthy()
+    expect(await within(approved).findByText('Tòa XYZ')).toBeTruthy()
+    expect(within(approved.querySelector('[data-building="Tòa XYZ"]') as HTMLElement).getByText('Giờ giao 11:45')).toBeTruthy()
+  })
+
+  test('AC250 L11 a time changed past the cutoff: "Today … · from tomorrow …", sorted by the new time', async () => {
+    nav.path = '/shop/buildings'
+    nav.params = new URLSearchParams()
+    const s = { ...seed(today), clock: { today, minutes: 11 * 60 } }
+    const bitexco = s.buildings.find((b) => b.id === 'b-bitexco')!
+    const show = await load({ ...s, buildings: s.buildings.map((b) => (b.id === bitexco.id ? { ...b, deliveryTime: 11 * 60 + 30 } : b)) })
+    const { BuildingsScreen } = await import('../src/screens/shop/RefundsBuildingsScreens')
+    const { container } = show(<BuildingsScreen />)
+    const card = () => container.querySelector(`[data-building="${bitexco.name}"]`)!.parentElement!
+    // Empty at first, also to change the time (CN-84, AC244); an empty Save shows "Required".
+    expect((within(card()).getByLabelText('Giờ giao') as HTMLInputElement).value).toBe('')
+    expect(within(card()).getByText('Giờ giao 11:30')).toBeTruthy()
+    fireEvent.click(within(card()).getByRole('button', { name: 'Lưu giờ' }))
+    expect(within(card()).getByText('Bắt buộc')).toBeTruthy()
+    fireEvent.change(within(card()).getByLabelText('Giờ giao'), { target: { value: '1215' } })
+    fireEvent.click(within(card()).getByRole('button', { name: 'Lưu giờ' }))
+    expect(await within(card()).findByText('Hôm nay 11:30 · từ mai 12:15')).toBeTruthy()
+    const approved = screen.getByRole('heading', { name: 'Đã duyệt' }).parentElement!
+    const names = [...approved.querySelectorAll('[data-building]')].map((e) => e.getAttribute('data-building'))
+    expect(names.at(-1)).toBe(bitexco.name)
+  })
+
+  test('AC249 L10 approving takes the address typed on the card', async () => {
+    nav.path = '/shop/buildings'
+    nav.params = new URLSearchParams()
+    const show = await load(seed(today))
+    const { BuildingsScreen } = await import('../src/screens/shop/RefundsBuildingsScreens')
+    const { container } = show(<BuildingsScreen />)
+    const card = container.querySelector('[data-building="Pearl Plaza"]')!.parentElement!
+    expect((within(card).getByLabelText('Địa chỉ') as HTMLInputElement).value).toBe('561A Điện Biên Phủ, Bình Thạnh')
+    expect((within(card).getByLabelText('Giờ giao') as HTMLInputElement).value).toBe('')
+    fireEvent.change(within(card).getByLabelText('Địa chỉ'), { target: { value: '5 Lý Thường Kiệt' } })
+    fireEvent.change(within(card).getByLabelText('Giờ giao'), { target: { value: '1145' } })
+    fireEvent.click(within(card).getByRole('button', { name: 'Duyệt tòa' }))
+    const approved = screen.getByRole('heading', { name: 'Đã duyệt' }).parentElement!
+    expect(await within(approved).findByText('5 Lý Thường Kiệt')).toBeTruthy()
+  })
+
+  test('AC240 AC244 L1 L5 the add form: an empty name and an empty or wrong time show their messages and add nothing', async () => {
+    nav.path = '/shop/buildings'
+    nav.params = new URLSearchParams()
+    const show = await load(seed(today))
+    const { BuildingsScreen } = await import('../src/screens/shop/RefundsBuildingsScreens')
+    show(<BuildingsScreen />)
+    const add = screen.getByRole('heading', { name: 'Thêm tòa' }).parentElement!
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm tòa' }))
+    expect(within(add).getAllByText('Bắt buộc')).toHaveLength(2)
+    fireEvent.change(within(add).getByLabelText('Tên tòa'), { target: { value: 'Tòa XYZ' } })
+    fireEvent.change(within(add).getByLabelText('Giờ giao'), { target: { value: '25:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm tòa' }))
+    expect(within(add).getByText('Giờ không hợp lệ, ví dụ 11:30')).toBeTruthy()
+    expect(screen.queryByText('Tòa XYZ')).toBeNull()
   })
 })

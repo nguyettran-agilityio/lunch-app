@@ -148,6 +148,21 @@ export const serviceDays = pgTable('service_days', {
   closed: boolean('closed').notNull().default(false),
 }).enableRLS()
 
+// Earlier delivery times of a building (BR-18, CN-84, B76): a day up to and including `until` keeps
+// `time`, the time it had at its cutoff when the shop changed it (the prototype's `Building.past`).
+// One row per building and day: a second change on the same day keeps the first row.
+export const buildingTimes = pgTable(
+  'building_times',
+  {
+    buildingId: uuid('building_id')
+      .notNull()
+      .references(() => buildings.id),
+    until: date('until', { mode: 'string' }).notNull(),
+    time: integer('time'),
+  },
+  (t) => [primaryKey({ columns: [t.buildingId, t.until] })],
+).enableRLS()
+
 export const menuKindEnum = pgEnum('menu_kind', ['fixed', 'component'])
 
 // A day's menu (BR-2, CN-83): which dishes are on sale that day as a ready meal (`fixed`) or as a

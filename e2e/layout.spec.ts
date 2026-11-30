@@ -49,6 +49,8 @@ const REAL: { url: string; account?: 'customer' | 'shop' }[] = [
   // M2-2: the shop's Days and Settings screens.
   { url: '/shop/days', account: 'shop' },
   { url: '/shop/settings', account: 'shop' },
+  // M2-3: the shop's Buildings screen.
+  { url: '/shop/buildings', account: 'shop' },
 ]
 
 // Every page.tsx under src/app/proto, as a route.

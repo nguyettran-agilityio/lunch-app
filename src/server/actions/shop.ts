@@ -9,6 +9,8 @@ import { getAuthProvider } from '@/server/auth/provider'
 import { now } from '@/server/clock'
 import { getDb } from '@/server/db/client'
 import { getLang } from '@/server/session'
+import type { ActionResult } from '@/screens/app'
+import * as buildings from '@/server/buildings'
 import * as days from '@/server/days'
 import * as shop from '@/server/shop'
 import { getStorage } from '@/server/storage/provider'
@@ -115,6 +117,39 @@ export async function saveDayAction(input: DayInput): Promise<days.DayAnswer> {
   // Also when the day has passed, so the screen shows the new 7 days (AC236), and when its cutoff
   // passed meanwhile, so its card shows "Past the cutoff" (AC235).
   if (r.ok || ('fields' in r && (r.fields.form === 'dayPassed' || r.fields.cutoff === 'pastCutoff'))) refresh()
+  return r
+}
+
+const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 24 * 60
+// No length limit on a building's name or address (CN-79, CN-84).
+const isText = (v: unknown): v is string => typeof v === 'string'
+
+/** "Add building" on the Buildings screen, S-S5 (CN-61, CN-84, B76). */
+export async function addBuildingAction(name: string, address: string, deliveryTime: number): Promise<ActionResult> {
+  const deps = await shopDeps()
+  if (!deps || !isText(name) || !isText(address) || !isTime(deliveryTime)) return { ok: false, error: 'notFound' }
+  const r = await buildings.addBuilding(deps, name, address, deliveryTime)
+  if (r.ok) refresh()
+  return r
+}
+
+/** "Approve" of a pending building, with the card's address and delivery time (CN-84, B76). */
+export async function approveBuildingAction(id: string, address: string, deliveryTime: number): Promise<ActionResult> {
+  const deps = await shopDeps()
+  if (!deps || typeof id !== 'string' || !UUID.test(id) || !isText(address) || !isTime(deliveryTime))
+    return { ok: false, error: 'notFound' }
+  const r = await buildings.approveBuilding(deps, id, address, deliveryTime)
+  // Also when the building is gone, so the list loads again (AC251).
+  if (r.ok || r.error === 'buildingGone') refresh()
+  return r
+}
+
+/** "Save time" of an approved building (BR-18, CN-84, B76). */
+export async function setDeliveryTimeAction(id: string, deliveryTime: number): Promise<ActionResult> {
+  const deps = await shopDeps()
+  if (!deps || typeof id !== 'string' || !UUID.test(id) || !isTime(deliveryTime)) return { ok: false, error: 'notFound' }
+  const r = await buildings.setDeliveryTime(deps, id, deliveryTime)
+  if (r.ok || r.error === 'buildingGone') refresh()
   return r
 }
 
