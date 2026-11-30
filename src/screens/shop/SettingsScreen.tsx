@@ -12,6 +12,7 @@ import { formatCutoff, maskCutoff, type SettingsErrors, type SettingsField } fro
 import { messages } from '@/domain/i18n'
 import type { Lang } from '@/domain/types'
 import { saveSettingsAction } from '@/server/actions/shop'
+import { useUnchanged } from '@/components/useUnchanged'
 import { FieldError, SetupField } from './setup'
 
 export function SettingsScreen({
@@ -43,6 +44,9 @@ export function SettingsScreen({
   const [pending, start] = useTransition()
   const matches = useMemo(() => searchBanks(query), [query])
   const picked = findBank(bin)
+  // Save is dimmed while the screen is as last saved; Settings never saved have no bank yet (BR-31b, B82).
+  const keyOf = (...fields: string[]) => JSON.stringify(fields)
+  const { unchanged, markSaved } = useUnchanged(keyOf(cutoff, bin, account, holder), bankBin !== '', Object.values(errors).some(Boolean))
 
   // When the list opens, its highlighted line (the bank picked, B75) is scrolled into view.
   useEffect(() => {
@@ -76,6 +80,7 @@ export function SettingsScreen({
         setErrors({})
         setAsking(false)
         setSaved(true)
+        markSaved(keyOf(formatCutoff(r.values.defaultCutoff), bin, r.values.account, r.values.holder))
         return
       }
       setSaved(false)
@@ -217,7 +222,7 @@ export function SettingsScreen({
             m={m}
             hint={s.holderHint}
           />
-          <Button onClick={() => save(false)} disabled={pending || asking} className="self-start">
+          <Button onClick={() => save(false)} disabled={pending || asking || unchanged} className="self-start">
             {s.save}
           </Button>
           {/* The question shows under Save (the M2-2 plan, AC228). */}

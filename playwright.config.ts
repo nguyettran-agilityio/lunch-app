@@ -18,7 +18,7 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: [/dishes\.spec\.ts/, /days\.spec\.ts/, /buildings\.spec\.ts/, /menu\.spec\.ts/],
+      testIgnore: [/dishes\.spec\.ts/, /days\.spec\.ts/, /buildings\.spec\.ts/, /menu\.spec\.ts/, /interface\.spec\.ts/],
     },
     { name: 'dishes', use: { ...devices['Desktop Chrome'] }, testMatch: /dishes\.spec\.ts/ },
     { name: 'days', use: { ...devices['Desktop Chrome'] }, testMatch: /days\.spec\.ts/, dependencies: ['dishes'] },
@@ -26,6 +26,8 @@ export default defineConfig({
     { name: 'buildings', use: { ...devices['Desktop Chrome'] }, testMatch: /buildings\.spec\.ts/, dependencies: ['chromium', 'days'] },
     // The customer's screens change the shared default cutoff and base price, and approve a building, so menu.spec.ts runs last (B79).
     { name: 'menu', use: { ...devices['Desktop Chrome'] }, testMatch: /menu\.spec\.ts/, dependencies: ['buildings'] },
+    // The loading frame and the dimmed Save save the shared settings, rules, a day and a building, so interface.spec.ts runs after all (CN-86).
+    { name: 'interface', use: { ...devices['Desktop Chrome'] }, testMatch: /interface\.spec\.ts/, dependencies: ['menu'] },
   ],
   webServer: {
     // The script imports a .ts file of src/; the package has no "type", so Node warns once.

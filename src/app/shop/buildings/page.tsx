@@ -4,6 +4,7 @@
 // the server clock, for "Today 11:30 · from tomorrow 12:00" (AC245).
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { BuildingsPage } from '@/screens/shop/BuildingsPage'
 import { buildingsPage } from '@/server/buildings'
@@ -14,7 +15,7 @@ import { shopUser } from '@/server/shop-page'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="cards" />}>
       <Buildings />
     </Suspense>
   )

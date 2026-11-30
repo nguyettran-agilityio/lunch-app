@@ -11,6 +11,7 @@ import { formatWhole, type GroupField, type RulesErrors, type SetupError } from 
 import { messages } from '@/domain/i18n'
 import type { DishGroup, Lang } from '@/domain/types'
 import { saveRulesAction } from '@/server/actions/shop'
+import { useUnchanged } from '@/components/useUnchanged'
 import { FieldError, SetupField } from './setup'
 
 type Row = {
@@ -49,6 +50,15 @@ export function RulesScreen({ lang, basePrice: savedBase, groups }: { lang: Lang
   const [saved, setSaved] = useState(false)
   const [pending, start] = useTransition()
   const seq = useRef(0)
+  // Save is dimmed while the screen is as last saved, the groups in the same order; rules never
+  // saved have no base price yet (BR-31b, B82).
+  const keyOf = (b: string, rs: Row[]) =>
+    JSON.stringify([b, rs.map((r) => [r.id, r.deleted, r.name, r.min, r.max, r.included, r.extraFee])])
+  const { unchanged, markSaved } = useUnchanged(
+    keyOf(base, rows),
+    savedBase !== null,
+    !!baseError || !!formError || Object.values(rowErrors).some((e) => Object.values(e).some(Boolean)),
+  )
 
   const clearRow = (key: string, field: GroupField) =>
     setRowErrors((e) => (e[key]?.[field] || e[key]?.row ? { ...e, [key]: { ...e[key], [field]: undefined, row: undefined } } : e))
@@ -101,6 +111,7 @@ export function RulesScreen({ lang, basePrice: savedBase, groups }: { lang: Lang
         setRowErrors({})
         setFormError(undefined)
         setSaved(true)
+        markSaved(keyOf(formatWhole(r.basePrice, lang), toRows(r.groups, lang)))
         return
       }
       const f: RulesErrors = r.fields
@@ -112,6 +123,8 @@ export function RulesScreen({ lang, basePrice: savedBase, groups }: { lang: Lang
         setRowErrors({})
         setBaseError(undefined)
         setFormError(f.form)
+        // The screen now shows what is saved (BR-31b).
+        if (r.latest.basePrice !== null) markSaved(keyOf(formatWhole(r.latest.basePrice, lang), toRows(r.latest.groups, lang)))
         return
       }
       setBaseError(f.basePrice)
@@ -259,7 +272,7 @@ export function RulesScreen({ lang, basePrice: savedBase, groups }: { lang: Lang
               + {s.addGroup}
             </Button>
           </div>
-          <Button onClick={save} disabled={pending} className="self-start">
+          <Button onClick={save} disabled={pending || unchanged} className="self-start">
             {s.save}
           </Button>
         </div>

@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { ExpiredEmailChange, ExpiredSignUpForm, ForgotPasswordForm } from '@/screens/account/AccountForms'
 import { mailWait } from '@/server/auth/accounts'
@@ -26,7 +27,7 @@ async function waitingEmail(userId: string): Promise<{ pending: string | null; w
 
 export default function Page({ searchParams }: PageProps<'/auth/expired'>) {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="form" />}>
       <Expired searchParams={searchParams} />
     </Suspense>
   )

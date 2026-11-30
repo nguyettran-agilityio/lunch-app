@@ -9,6 +9,7 @@
 // creates the building at once (AC183).
 import { useActionState, useEffect, useMemo, useState, useTransition, type ReactNode } from 'react'
 import { Notice } from '@/components/ui'
+import { useUnchanged } from '@/components/useUnchanged'
 import { messages, money } from '@/domain/i18n'
 import { formatPhone } from '@/domain/phone'
 import type { Building, Lang, State } from '@/domain/types'
@@ -188,6 +189,18 @@ export function ProfileForm({
   const [fields, edit, wasEdited] = useFieldErrors(result, result.status === 'error' ? result.fields : {}, pending)
   const emailWait = useWaitText(lang, result, result.status === 'error' && !wasEdited('email') ? result.emailWait : undefined)
   const google = profile.method === 'google'
+  // Save is dimmed while the profile is as last saved; a profile not complete yet, or whose
+  // building the shop declined, has nothing to keep and stays tappable, as one showing a message (BR-31b, B82).
+  const key = JSON.stringify([name, phone, google ? '' : email, buildingId])
+  const showsError = Object.values(fields).some(Boolean) || !!emailWait || (result.status === 'error' && !!result.notice)
+  const { unchanged, markSaved } = useUnchanged(key, complete && !declined, showsError)
+  // What the last tap of Save sent: once saved, it is the last save, also when typed over meanwhile.
+  const [sent, setSent] = useState(key)
+  const [answered, setAnswered] = useState(result)
+  if (answered !== result) {
+    setAnswered(result)
+    if (result.status === 'saved') markSaved(sent)
+  }
 
   return (
     <ProfileProvider state={state}>
@@ -208,7 +221,7 @@ export function ProfileForm({
           </div>
         )}
         {result.status === 'error' && result.notice && <ActionNotice key={answerId(result)} lang={lang} notice={result.notice} />}
-        <form action={action} noValidate className="flex flex-col gap-4">
+        <form action={action} onSubmit={() => setSent(key)} noValidate className="flex flex-col gap-4">
           {next && <input type="hidden" name="next" value={next} />}
           <Field
             name="name"
@@ -285,7 +298,9 @@ export function ProfileForm({
               <option value="en">{p.langEn}</option>
             </select>
           </label>
-          <Submit pending={pending}>{p.save}</Submit>
+          <Submit pending={pending} disabled={unchanged}>
+            {p.save}
+          </Submit>
         </form>
       </Card>
     </ProfileProvider>

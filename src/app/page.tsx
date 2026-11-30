@@ -3,13 +3,14 @@
 // "Ordering in the real app comes in a later version", then today and the next 6 days in Vietnam
 // time. A visitor not signed in is sent to sign in (CN-65), a shop account to /shop (CN-72).
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { CustomerPage } from '@/screens/customer/CustomerPage'
 import { customerPage } from '@/server/customer-page'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="week" />}>
       <Home />
     </Suspense>
   )

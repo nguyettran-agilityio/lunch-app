@@ -3,6 +3,7 @@
 // build-your-own dish goes to its day menu (B79, K4). Same checks as the home page.
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { findDay } from '@/domain/logic'
 import { CustomerPage } from '@/screens/customer/CustomerPage'
@@ -10,7 +11,7 @@ import { customerPage } from '@/server/customer-page'
 
 export default function Page({ searchParams }: PageProps<'/plate'>) {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="plate" />}>
       <Plate searchParams={searchParams} />
     </Suspense>
   )

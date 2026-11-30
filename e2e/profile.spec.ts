@@ -344,14 +344,17 @@ test('AC174 K4 the link of a change replaced by a newer one has expired', async 
   expect((await profileOf(page, lan.email)).pendingEmail).toBe(lan3)
 })
 
-test('AC175 AC177 AC184 K5 K7 K14 the own email again: the saved notice, nothing sent; a waiting one is cancelled and its link stops', async ({
+test('AC175 AC177 AC184 K5 K7 K14 the own email again: Save stays dimmed, nothing sent; a waiting one is cancelled and its link stops', async ({
   page,
   browser,
 }) => {
   const lan = await customer(page, 'p-own')
-  await saveProfile(page)
-  await expect(saved(page)).toBeVisible()
+  // The own email typed over the one shown is no change: Save stays dimmed (CN-86).
+  await emailField(page).fill(lan.email)
+  await expect(page.locator(SUBMIT)).toBeDisabled()
   await expect(fieldError(page, 'email')).toHaveCount(0)
+  await expect(waitingLine(page)).toHaveCount(0)
+  expect(await changeMails(page, lan.email)).toHaveLength(0)
   const lan2 = fresh('p-own2').email
   await changeEmail(page, lan2)
   await expect(page).toHaveURL(/\/profile/)
@@ -378,6 +381,9 @@ test('AC176 AC184 AC191 K6 K14 K21 the Email field holds the waiting email; savi
   await changeEmail(page, lan2)
   await page.goto('/profile')
   await expect(emailField(page)).toHaveValue(lan2)
+  // lan2 typed again over the lan2 shown is no change: Save stays dimmed (AC176, CN-86).
+  await emailField(page).fill(lan2)
+  await expect(page.locator(SUBMIT)).toBeDisabled()
   await expect(page.getByText(new RegExp(`(Email hiện tại|Current email): ${lan.email}`))).toBeVisible()
   await page.locator('#field-name:visible').fill('Lan Trần')
   await saveProfile(page)
@@ -385,10 +391,9 @@ test('AC176 AC184 AC191 K6 K14 K21 the Email field holds the waiting email; savi
   expect(await changeMails(page, lan2)).toHaveLength(1)
   expect(await profileOf(page, lan.email)).toMatchObject({ name: 'Lan Trần', pendingEmail: lan2 })
   await expect(page.getByRole('button', { name: /Gửi lại sau \d+ giây|Send again in \d+ s/ })).toBeVisible()
-  // Nothing changed at all: still the saved notice, lan2 still waiting, nothing sent (AC184).
+  // Nothing changed at all: Save is dimmed, lan2 still waiting, nothing sent (AC184, CN-86).
   await page.goto('/profile')
-  await saveProfile(page)
-  await expect(saved(page)).toBeVisible()
+  await expect(page.locator(SUBMIT)).toBeDisabled()
   await expect(waitingLine(page)).toHaveText(new RegExp(lan2))
   expect(await changeMails(page, lan2)).toHaveLength(1)
 })

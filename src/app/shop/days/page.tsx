@@ -3,6 +3,7 @@
 // Vietnam time, from the server clock (AC223), with each day's menu and cutoff.
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { DaysScreen } from '@/screens/shop/DaysScreen'
 import { now } from '@/server/clock'
@@ -13,7 +14,7 @@ import { shopUser } from '@/server/shop-page'
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading shape="list" />}>
       <Days />
     </Suspense>
   )
