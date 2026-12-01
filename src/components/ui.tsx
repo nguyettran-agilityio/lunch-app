@@ -141,13 +141,19 @@ export function QtyStepper({
   value,
   onChange,
   min = 0,
+  max = Infinity,
   disabled = false,
+  plusDisabled = false,
 }: {
   value: number
   onChange: (v: number) => void
   min?: number
+  /** "+" is disabled at this value: 99 portions of a cart line (CN-87, AC282). */
+  max?: number
   /** True while an action of the screen runs (B32). */
   disabled?: boolean
+  /** Only "+" disabled: a cart line that blocks placing can only be lowered or removed (CN-87, AC280). */
+  plusDisabled?: boolean
 }) {
   const { m } = useApp()
   return (
@@ -167,7 +173,7 @@ export function QtyStepper({
       <button
         type="button"
         aria-label={m.common.qtyPlus}
-        disabled={disabled}
+        disabled={disabled || plusDisabled || value >= max}
         onClick={() => onChange(value + 1)}
         className="size-11 text-xl font-semibold text-leaf disabled:text-steel"
       >

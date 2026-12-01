@@ -18,7 +18,7 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: [/dishes\.spec\.ts/, /days\.spec\.ts/, /buildings\.spec\.ts/, /menu\.spec\.ts/, /interface\.spec\.ts/],
+      testIgnore: [/dishes\.spec\.ts/, /days\.spec\.ts/, /buildings\.spec\.ts/, /menu\.spec\.ts/, /interface\.spec\.ts/, /order\.spec\.ts/],
     },
     { name: 'dishes', use: { ...devices['Desktop Chrome'] }, testMatch: /dishes\.spec\.ts/ },
     { name: 'days', use: { ...devices['Desktop Chrome'] }, testMatch: /days\.spec\.ts/, dependencies: ['dishes'] },
@@ -28,6 +28,9 @@ export default defineConfig({
     { name: 'menu', use: { ...devices['Desktop Chrome'] }, testMatch: /menu\.spec\.ts/, dependencies: ['buildings'] },
     // The loading frame and the dimmed Save save the shared settings, rules, a day and a building, so interface.spec.ts runs after all (CN-86).
     { name: 'interface', use: { ...devices['Desktop Chrome'] }, testMatch: /interface\.spec\.ts/, dependencies: ['menu'] },
+    // Carts and orders (PR M3-1, B83): the setup sets the minimum of every other group to 0 and
+    // orders block "Stop selling" on their dishes, so order.spec.ts runs after every other file.
+    { name: 'order', use: { ...devices['Desktop Chrome'] }, testMatch: /order\.spec\.ts/, dependencies: ['interface'] },
   ],
   webServer: {
     // The script imports a .ts file of src/; the package has no "type", so Node warns once.

@@ -53,6 +53,8 @@ const REAL: { url: string; account?: 'customer' | 'shop' }[] = [
   { url: '/shop/buildings', account: 'shop' },
   // M2-4: the week is `/` above; the day menu and the plate builder need a day with a menu, so
   // e2e/menu.spec.ts checks them on one (B80).
+  // M3-1: the cart, empty here; e2e/order.spec.ts checks it with lines (CN-87).
+  { url: '/cart', account: 'customer' },
 ]
 
 // Every page.tsx under src/app/proto, as a route.

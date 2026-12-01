@@ -51,7 +51,8 @@ const vi = {
     add: 'Thêm',
     added: 'Đã thêm vào giỏ',
     inCart: (n: number) => `Trong giỏ: ${n} phần`,
-    addedMore: (name: string, n: number) => `Đã thêm 1 ${name}. Trong giỏ có ${n} phần món này.`,
+    // From PR M3-1 with the number added, since "Add" has a quantity field (CN-87, AC286).
+    addedMore: (name: string, n: number, added = 1) => `Đã thêm ${added} ${name}. Trong giỏ có ${n} phần món này.`,
     viewCart: 'Xem giỏ',
     notOpen: 'Ngày này không nhận đơn.',
     pastCutoff: (cutoff: string) => `Đã qua giờ chốt ${cutoff}. Không đặt, sửa hay huỷ đơn cho ngày này được nữa.`,
@@ -94,6 +95,10 @@ const vi = {
     total: 'Tổng',
     place: 'Đặt đơn',
     addMore: 'Thêm món',
+    // New in PR M3-1 (CN-87), drafted by Claude in both languages and listed in the PR for the Lead (CN-64).
+    priceChangedFrom: (from: string) => `Đổi giá từ ${from}`,
+    placed: (code: string, total: string) => `Đã đặt đơn ${code} · ${total}. Thanh toán sẽ có ở bản sau`,
+    tooMany: (left: number) => `Mỗi món tối đa 99 phần, còn thêm được ${left}`,
   },
   pay: {
     title: 'Thanh toán',
@@ -388,6 +393,15 @@ const vi = {
     noRefundDue: 'Đơn này không có khoản nào cần hoàn.',
     refundToMissing: 'Điền đủ ngân hàng, số tài khoản, chủ tài khoản, hoặc chọn ảnh QR.',
     notFound: 'Không tìm thấy.',
+    // New in PR M3-1 (CN-59 – CN-62, CN-87); the texts the spec gives are translated by Claude, listed in the PR (CN-64).
+    notOnSale: 'Hôm nay ngừng bán',
+    plateNotFitting: 'Đĩa cơm này không còn đúng quy tắc',
+    priceChanged: 'Giá vừa đổi: xem lại giỏ rồi bấm đặt lại.',
+    cartChanged: 'Giỏ vừa thay đổi trên máy khác: xem lại giỏ rồi bấm đặt lại.',
+    tooManyPortions: 'Mỗi món tối đa 99 phần.',
+    noteTooLong: 'Ghi chú tối đa 200 ký tự.',
+    profileIncomplete: 'Hãy hoàn tất hồ sơ trước khi đặt món.',
+    dishInActiveOrders: 'Món này đang có trong đơn chưa giao',
   } satisfies Record<ErrorCode, string>,
   common: {
     close: 'Đóng',
@@ -508,6 +522,8 @@ const vi = {
     customerNav: 'Điều hướng',
     navWeek: 'Tuần này',
     navProfile: 'Hồ sơ',
+    // New in PR M3-1 (CN-87): "Cart" with the total portions of every cart (AC289).
+    navCart: 'Giỏ',
     shopHello: 'Xin chào shop',
     shopIntro:
       'Bắt đầu với món ăn và cơm tự chọn; các màn hình khác của shop sẽ có trong các bản sau. Trong lúc chờ, bạn có thể bấm thử bản prototype.',
@@ -634,6 +650,8 @@ const vi = {
       holderTooLong: 'Tối đa 50 ký tự',
       pastCutoff: 'Đã qua giờ chốt, không đổi được',
       dayPassed: 'Ngày này đã qua',
+      // PR M3-1 (CN-87, AC272, AC273, AC287).
+      dishInActiveOrders: 'Món này đang có trong đơn chưa giao',
     },
     // The drawing set of components/art.tsx, keyed as there (B71).
     drawings: {
@@ -702,7 +720,7 @@ const en: Messages = {
     add: 'Add',
     added: 'Added to cart',
     inCart: (n) => `In cart: ${n}`,
-    addedMore: (name, n) => `Added 1 ${name}. You have ${n} of it in the cart.`,
+    addedMore: (name, n, added = 1) => `Added ${added} ${name}. You have ${n} of it in the cart.`,
     viewCart: 'View cart',
     notOpen: 'This day does not take orders.',
     pastCutoff: (cutoff) => `Past the ${cutoff} cutoff. Orders for this day can no longer be placed, edited or cancelled.`,
@@ -744,6 +762,9 @@ const en: Messages = {
     total: 'Total',
     place: 'Place order',
     addMore: 'Add dishes',
+    priceChangedFrom: (from: string) => `Price changed from ${from}`,
+    placed: (code: string, total: string) => `Order ${code} placed · ${total}. Payment comes in a later version`,
+    tooMany: (left: number) => `At most 99 portions of a dish, ${left} more can be added`,
   },
   pay: {
     title: 'Payment',
@@ -1027,6 +1048,14 @@ const en: Messages = {
     noRefundDue: 'This order has nothing to refund.',
     refundToMissing: 'Fill in bank, account number and account holder, or choose a QR image.',
     notFound: 'Not found.',
+    notOnSale: 'No longer on sale today',
+    plateNotFitting: 'This plate no longer fits the rules',
+    priceChanged: 'A price has just changed: check the cart and place it again.',
+    cartChanged: 'The cart has just changed on another device: check it and place it again.',
+    tooManyPortions: 'At most 99 portions of a dish.',
+    noteTooLong: 'At most 200 characters.',
+    profileIncomplete: 'Complete your profile before ordering.',
+    dishInActiveOrders: 'This dish is in orders still to be delivered',
   },
   common: {
     close: 'Close',
@@ -1131,6 +1160,7 @@ const en: Messages = {
     customerNav: 'Navigation',
     navWeek: 'This week',
     navProfile: 'Profile',
+    navCart: 'Cart',
     shopHello: 'Hello, shop',
     shopIntro:
       'Start with the dishes and the build-your-own plates; the other shop screens come in the next versions. Meanwhile you can click through the prototype.',
@@ -1252,6 +1282,7 @@ const en: Messages = {
       holderTooLong: 'At most 50 characters',
       pastCutoff: 'Past the cutoff, cannot be changed',
       dayPassed: 'This day has passed',
+      dishInActiveOrders: 'This dish is in orders still to be delivered',
     },
     drawings: {
       'd-suon': 'Pork ribs',

@@ -32,6 +32,8 @@ export type SetupError =
   | 'holderTooLong'
   | 'pastCutoff'
   | 'dayPassed'
+  // A dish an order still to be delivered holds (BR-6, CN-87, PR M3-1).
+  | 'dishInActiveOrders'
 
 /**
  * The keys of the drawing set of components/art.tsx (BR-6a, B71): a dish's drawing is one of
@@ -137,7 +139,8 @@ export type DishInput = {
   photo: { kind: 'keep' } | { kind: 'remove' } | { kind: 'new'; path: string }
 }
 
-export type DishField = 'name' | 'description' | 'nameEn' | 'descriptionEn' | 'kind' | 'price' | 'groupId' | 'surcharge' | 'photo'
+/** `form`: the message at the top of the form, "This dish is in orders still to be delivered" (CN-87, AC272, AC287). */
+export type DishField = 'name' | 'description' | 'nameEn' | 'descriptionEn' | 'kind' | 'price' | 'groupId' | 'surcharge' | 'photo' | 'form'
 export type DishErrors = Partial<Record<DishField, SetupError>>
 
 export type SetupResult<E> = { ok: true; state: State; id: string } | { ok: false; fields: E; reloadGroups?: boolean }
@@ -205,7 +208,17 @@ export function saveDish(s: State, input: DishInput, newId: NewId): SetupResult<
   return { ok: true, state: { ...s, dishes }, id: dish.id }
 }
 
-/** "Stop selling" and "Sell again" (CN-80); the guard against active orders comes in M3 (AC63). */
+/**
+ * The guard of a dish's Save on S-S1 (BR-6, CN-87, AC272): taking a dish out of a kind, its
+ * ready-meal price cleared or its group cleared, while an order still to be delivered holds it in that
+ * kind. Moving it to another group is allowed. `held(kind)` says whether such an order holds it.
+ */
+export function kindCleared(was: Dish | undefined, input: DishInput, held: (kind: 'fixed' | 'plate') => boolean): boolean {
+  if (!was) return false
+  return (was.price !== null && !input.fixed && held('fixed')) || (was.groupId !== null && !input.component && held('plate'))
+}
+
+/** "Stop selling" and "Sell again" (CN-80); the server refuses "Stop selling" while an order still to be delivered holds the dish (AC63). */
 export function setDishActive(s: State, id: string, active: boolean): { ok: true; state: State } | { ok: false } {
   if (!s.dishes.some((d) => d.id === id)) return { ok: false }
   return { ok: true, state: { ...s, dishes: s.dishes.map((d) => (d.id === id ? { ...d, active } : d)) } }

@@ -2,11 +2,26 @@
 // 1.3, step 3, B24). First built in PR M1-5, for buildings only; PR M2-1 adds the dish groups,
 // the dishes and the shop settings; each milestone adds its entities.
 import 'server-only'
-import { and, asc, eq, inArray, or } from 'drizzle-orm'
+import { and, asc, eq, inArray, or, type SQL } from 'drizzle-orm'
 import { dayCutoff, defaultCutoffOf, type DayRow } from '@/domain/days'
-import type { Building, Clock, DateStr, Dish, DishGroup, Lang, State } from '@/domain/types'
+import { stamp, vietnamNow } from '@/domain/time'
+import type { Building, Clock, DateStr, Dish, DishGroup, HistoryEntry, Lang, Line, Order, RefundTo, State } from '@/domain/types'
 import type { AnyDb } from '@/server/db/client'
-import { buildingTimes, buildings, dayMenu, dishGroups, dishes, profiles, serviceDays, shopSettings } from '@/server/db/schema'
+import {
+  buildingTimes,
+  buildings,
+  cartLines,
+  dayMenu,
+  dishGroups,
+  dishes,
+  orderCounters,
+  orderHistory,
+  orderLines,
+  orders,
+  profiles,
+  serviceDays,
+  shopSettings,
+} from '@/server/db/schema'
 
 export const toGroup = (r: typeof dishGroups.$inferSelect): DishGroup => ({
   id: r.id,
@@ -143,7 +158,7 @@ export async function loadBuildings(db: AnyDb, me: string): Promise<Building[]> 
  * with no name yet is shown by their email (B76).
  */
 export async function loadBuildingsState(db: AnyDb, ctx: { me: string; lang: Lang; clock: Clock }): Promise<State> {
-  const [rows, times, people, settings, [today]] = await Promise.all([
+  const [rows, times, people, settings, [today], sent] = await Promise.all([
     db.select().from(buildings),
     db.select().from(buildingTimes),
     db
@@ -151,6 +166,9 @@ export async function loadBuildingsState(db: AnyDb, ctx: { me: string; lang: Lan
       .from(profiles),
     loadSettings(db),
     loadDays(db, [ctx.clock.today]),
+    // Each order's building and status only: a merge moves them, and they count for "Nobody has
+    // picked it as their building" (CN-84, CN-87, AC246, AC283).
+    db.select({ id: orders.id, buildingId: orders.buildingId, status: orders.status, date: orders.date }).from(orders),
   ])
   const defaultCutoff = defaultCutoffOf(settings.defaultCutoff)
   const base = emptyState(ctx)
@@ -163,7 +181,98 @@ export async function loadBuildingsState(db: AnyDb, ctx: { me: string; lang: Lan
       past: times.filter((t) => t.buildingId === r.id).map((t) => ({ until: t.until, time: t.time })),
     })),
     customers: people.map((p) => ({ id: p.id, name: p.name ?? p.email, phone: p.phone ?? '', buildingId: p.buildingId ?? '' })),
+    orders: sent.map((o) => orderStub(o)),
   }
+}
+
+/** An order with only its id, day, building and status: what the Buildings screen's rules read. */
+function orderStub(o: { id: string; buildingId: string; status: Order['status']; date: DateStr }): Order {
+  return {
+    id: o.id,
+    code: '',
+    customerId: '',
+    date: o.date,
+    buildingId: o.buildingId,
+    note: '',
+    lines: [],
+    status: o.status,
+    received: 0,
+    reports: [],
+    missing: [],
+    endReason: null,
+    refunds: [],
+    kept: false,
+    history: [],
+    shopNote: '',
+    refundTo: null,
+  }
+}
+
+/** A cart or order line of the database as the domain's Line (a ready meal or a plate). */
+function toLine(r: { id: string; kind: 'fixed' | 'plate'; dishId: string | null; picks: string[]; qty: number }, unitPrice: number): Line {
+  return r.kind === 'fixed'
+    ? { id: r.id, kind: 'fixed', dishId: r.dishId ?? '', qty: r.qty, unitPrice }
+    : { id: r.id, kind: 'plate', picks: r.picks, qty: r.qty, unitPrice }
+}
+
+/** A moment of the database as the domain's Vietnam time stamp, "2026-12-02 08:15" (B83). */
+export const toStamp = (d: Date): string => {
+  const { today, minutes } = vietnamNow(d)
+  return stamp(today, minutes)
+}
+
+/**
+ * The customer's carts, by day, in the order the lines were added (BR-11a, PR M3-1). A line's
+ * `unitPrice` is its `added_price`, the price the customer saw last (BR-11b, B83).
+ */
+export async function loadCarts(db: AnyDb, me: string): Promise<Record<DateStr, Line[]>> {
+  const rows = await db.select().from(cartLines).where(eq(cartLines.customerId, me)).orderBy(asc(cartLines.date), asc(cartLines.position))
+  const carts: Record<DateStr, Line[]> = {}
+  for (const r of rows) (carts[r.date] ??= []).push(toLine(r, r.addedPrice))
+  return carts
+}
+
+/** The last order code number of a day; 0 while that day has no order (CN-20, B83). */
+export async function loadCounter(db: AnyDb, date: DateStr): Promise<number> {
+  const [row] = await db.select({ last: orderCounters.last }).from(orderCounters).where(eq(orderCounters.date, date))
+  return row?.last ?? 0
+}
+
+/** The orders a condition picks, with their lines and history (section 4, PR M3-1). */
+export async function loadOrders(db: AnyDb, where: SQL | undefined): Promise<Order[]> {
+  const rows = await db.select().from(orders).where(where).orderBy(asc(orders.placedAt))
+  if (rows.length === 0) return []
+  const ids = rows.map((r) => r.id)
+  const [lines, history] = await Promise.all([
+    db.select().from(orderLines).where(inArray(orderLines.orderId, ids)).orderBy(asc(orderLines.position)),
+    db.select().from(orderHistory).where(inArray(orderHistory.orderId, ids)).orderBy(asc(orderHistory.at)),
+  ])
+  return rows.map((r) => ({
+    id: r.id,
+    code: r.code,
+    customerId: r.customerId,
+    date: r.date,
+    buildingId: r.buildingId,
+    note: r.note,
+    lines: lines.filter((l) => l.orderId === r.id).map((l) => toLine(l, l.unitPrice)),
+    status: r.status,
+    received: r.received,
+    // Transfer reports and refunds come with their tables in M3-2 and M4.
+    reports: [],
+    missing: r.missing,
+    endReason: r.endReason,
+    refunds: [],
+    kept: r.kept,
+    history: history.filter((h) => h.orderId === r.id).map((h) => ({ ...(h.data as object), at: toStamp(h.at) }) as HistoryEntry),
+    shopNote: r.shopNote,
+    refundTo: (r.refundTo as RefundTo | null) ?? null,
+  }))
+}
+
+/** The orders still to be delivered, of one day or of every day, for the dish guards (BR-6, CN-60 – CN-62, CN-87). */
+export async function loadOrdersToDeliver(db: AnyDb, date?: DateStr): Promise<Order[]> {
+  const active = inArray(orders.status, ['placed', 'confirmed', 'preparing', 'delivering'])
+  return loadOrders(db, date ? and(active, eq(orders.date, date)) : active)
 }
 
 /** A State with only the buildings filled: what the profile's rules need (B24, B29). */

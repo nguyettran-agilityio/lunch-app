@@ -236,6 +236,12 @@ function DayForm({
                     />
                   )}
                 </div>
+                {/* Taken off while an order of that day still to be delivered holds it: nothing saved (BR-6, CN-87, AC273). */}
+                {errors.held?.includes(d.id) && (
+                  <p className="text-[13px] font-medium text-chili" data-day-dish-error>
+                    {s.field.dishInActiveOrders}
+                  </p>
+                )}
               </li>
             )
           })}

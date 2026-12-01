@@ -229,6 +229,12 @@ function DishForm({
     <section ref={top} aria-label={dish ? s.editDish(dish.name) : s.newDish} className="parcel mb-6 bg-card ring-1 ring-steel/70">
       <div className="flex flex-col gap-4 p-4 sm:p-6">
         <h2 className="font-display text-[24px] leading-tight font-extrabold tracking-tight">{dish ? s.editDish(dish.name) : s.newDish}</h2>
+        {/* At the top of the form, with any message under a field (BR-6, CN-87, AC63, AC272, AC287). */}
+        {errors.form && (
+          <div role="alert" data-dish-form-error>
+            <Notice tone="chili">{s.field[errors.form]}</Notice>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <SetupField id="dish-name" label={s.name} value={name} onChange={edit('name', setName)} error={shown.name} m={m} />
           <SetupField
@@ -427,6 +433,8 @@ function DishForm({
                 start(async () => {
                   const r = await setDishActiveAction(dish.id, false)
                   if (r.ok) onClose(false)
+                  // An order still to be delivered holds it: refused, with the reason (BR-6, AC63).
+                  else if (r.error) setErrors({ form: r.error })
                 })
               }
             >

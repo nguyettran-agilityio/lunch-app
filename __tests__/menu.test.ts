@@ -15,6 +15,8 @@ vi.mock('server-only', () => ({}))
 const server = await import('@/server/menu')
 
 const MAN = 'g-man'
+// A customer id: since PR M3-1 the week loads the customer's carts, whose column is a uuid.
+const ME = '00000000-0000-4000-8000-000000000001'
 const RAU = 'g-rau'
 
 function dish(id: string, name: string, over: Partial<Dish> = {}): Dish {
@@ -123,7 +125,7 @@ describe("the customer's week on the database", () => {
     const { state } = await server.customerWeek({
       db: t.db,
       storage,
-      ctx: { me: 'x', lang: 'vi', clock: { today: '2026-11-27', minutes: 480 } },
+      ctx: { me: ME, lang: 'vi', clock: { today: '2026-11-27', minutes: 480 } },
     })
     expect(state.settings.basePrice).toBe(0)
     expect(state.settings.defaultCutoff).toBe(570)
@@ -153,7 +155,7 @@ describe("the customer's week on the database", () => {
     const { state, photos } = await server.customerWeek({
       db: t.db,
       storage,
-      ctx: { me: 'x', lang: 'vi', clock: { today: '2026-11-27', minutes: 480 } },
+      ctx: { me: ME, lang: 'vi', clock: { today: '2026-11-27', minutes: 480 } },
     })
     expect(photos).toEqual({ [cakho.id]: '/read/dishes/a.jpg' })
     expect(photos[other.id]).toBeUndefined()
@@ -174,7 +176,7 @@ describe("the customer's week on the database", () => {
     const { state } = await server.customerWeek({
       db: t.db,
       storage,
-      ctx: { me: 'x', lang: 'vi', clock: { today: clock.today, minutes: clock.minutes } },
+      ctx: { me: ME, lang: 'vi', clock: { today: clock.today, minutes: clock.minutes } },
     })
     // 27/11 is past in Vietnam; 4/12 is the 7th day.
     expect(state.days.map((d) => d.date)).toEqual(['2026-12-04'])

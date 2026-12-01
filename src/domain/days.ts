@@ -155,12 +155,20 @@ export function readHolder(raw: string): { value: string } | { error: 'required'
 
 /** What the day's form sends (S-S3): the ticks and the day's own cutoff, empty = the default (AC233). */
 export type DayInput = { date: DateStr; fixed: string[]; components: string[]; cutoff: string; confirmed: boolean }
-export type DayErrors = { cutoff?: SetupError; form?: SetupError }
+/** `held`: the dishes taken off that an order of that day still to be delivered holds; the reason shows under each (CN-87, AC273). */
+export type DayErrors = { cutoff?: SetupError; form?: SetupError; held?: string[] }
 export type DayResult =
   { ok: true; menu: MenuRow[]; cutoff: number | null } | { ok: false; closesToday: true } | { ok: false; fields: DayErrors }
 
 /** The data one Save of a day runs on, read in the Save's transaction. */
-export type DayContext = { clock: Clock; defaultCutoff: number; day: DayRow | undefined; dishes: Dish[] }
+export type DayContext = {
+  clock: Clock
+  defaultCutoff: number
+  day: DayRow | undefined
+  dishes: Dish[]
+  /** Whether an order of that day still to be delivered holds the dish in that kind (BR-6, CN-62, CN-87); none before M3. */
+  held?: (dishId: string, kind: MenuKind) => boolean
+}
 
 /**
  * One Save of a day (S-S3, BR-2, BR-4, CN-83): refused once the day is no longer among the 7 days
@@ -196,6 +204,10 @@ export function saveDay(ctx: DayContext, input: DayInput): DayResult {
       menu.push({ dishId, kind })
     }
   }
+  // A dish taken off a kind of the menu while an order of that day still to be delivered holds it
+  // in that kind refuses the whole Save, the ticks kept as typed (BR-6, CN-62, CN-87, AC273).
+  const held = (day?.menu ?? []).filter((r) => !seen.has(`${r.kind}:${r.dishId}`) && ctx.held?.(r.dishId, r.kind)).map((r) => r.dishId)
+  if (held.length) return { ok: false, fields: { form: 'dishInActiveOrders', held: [...new Set(held)] } }
   if (input.date === clock.today && !past && !input.confirmed) {
     const next = own ?? day?.lockedCutoff ?? defaultCutoff
     if (next <= clock.minutes && hasCustomerMenu(menu, dishes)) return { ok: false, closesToday: true }

@@ -66,11 +66,18 @@ describe('first migration', () => {
       // PR M2-3 (B76).
       { relname: 'building_times', relrowsecurity: true },
       { relname: 'buildings', relrowsecurity: true },
+      // PR M3-1 (B83).
+      { relname: 'cart_lines', relrowsecurity: true },
       // PR M2-2 (B73).
       { relname: 'day_menu', relrowsecurity: true },
       // PR M2-1 (B71).
       { relname: 'dish_groups', relrowsecurity: true },
       { relname: 'dishes', relrowsecurity: true },
+      // PR M3-1 (B83).
+      { relname: 'order_counters', relrowsecurity: true },
+      { relname: 'order_history', relrowsecurity: true },
+      { relname: 'order_lines', relrowsecurity: true },
+      { relname: 'orders', relrowsecurity: true },
       { relname: 'profiles', relrowsecurity: true },
       // PR M2-2 (B73).
       { relname: 'service_days', relrowsecurity: true },

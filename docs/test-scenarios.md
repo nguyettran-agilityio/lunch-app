@@ -118,8 +118,8 @@ Clicked through in the Browser pane in the first round of PR #17 (8eeeba1), on t
 
 | # | Steps | Expected | How run |
 |---|---|---|---|
-| D1 | Customer: open the week, pick today, add a ready meal to the cart | The cart shows the dish and its price | Browser |
-| D2 | Customer: build a rice plate with ribs and a vegetable, then add an egg as a second main | 40,000, then 50,000; a plate with 0 mains or 2 vegetables cannot be added (AC3) | Both |
+| D1 | Customer: open the week, pick today, add a ready meal to the cart | The cart shows the dish and its price | Playwright |
+| D2 | Customer: build a rice plate with ribs and a vegetable, then add an egg as a second main | 40,000, then 50,000; a plate with 0 mains or 2 vegetables cannot be added (AC3) | Playwright and Test |
 | D3 | Customer: propose a new building in the cart and place the order | The order is Placed; the shop cannot confirm it until the building is approved (AC14) | Both |
 | D4 | Customer: open the payment screen, tap "I have transferred" | Fake QR with the exact total and the order code; payment state Reported (AC1) | Both |
 | D5 | Shop: approve the building, "Payment received", confirm the order | Building approved; the order is Paid and Shop confirmed (AC22) | Both |
@@ -141,7 +141,7 @@ Tests in `__tests__/design.test.tsx`. "Browser" here was clicked at 375px in lig
 |---|---|---|---|
 | UI-1 | Customer: open today's menu on a phone | Each ready meal has our own drawing on a piece of leaf, beside the name and price; no page scroll sideways | Both (prototype); Playwright (real, M2-4) |
 | UI-2 | Customer: build a plate with a main, a vegetable and a soup | Each dish to choose shows its drawing; the large plate fills with the chosen dishes, empty places stay dashed | Both (prototype); Playwright (real, M2-4) |
-| UI-3 | Customer: cart with a plate and a ready meal | Each line has a thumbnail (the dish, or a small rice plate) | Browser |
+| UI-3 | Customer: cart with a plate and a ready meal | Each line has a thumbnail (the dish, or a small rice plate) | Playwright |
 | UI-4 | Customer: place the order, open Payment | Money block at stop 1 "Unpaid" with the amount to transfer | Both |
 | UI-5 | Payment: tap "I have transferred" | Stop 2 "Transfer reported" with the amount, waiting for the shop | Both |
 | UI-6 | Shop: open the reported order, "Payment received" | Stop 3 "Shop received", green, on the shop's order detail | Both |
@@ -185,8 +185,8 @@ Written in the Plan step before any code (X6). They run in milestone M1 of [plan
 | A14 | Customer places an order, changes the phone number; shop opens the order, the delivery list, searches the old number | New number shown on both; the old number finds nothing (AC55) | Planned |
 | A15 | "Forgot password" with an unknown phone number, then with a Google account's email | "No account with this phone number or email"; "This account signs in with Google" (AC56) | Playwright |
 | A16 | "Forgot password" for a confirmed phone + password account, open the link, set a new password | The reset email arrives at the account's email; the new password signs in (AC20) | Playwright |
-| A17 | Sign in with an account whose email is in the shop list, by Google and by phone + password | Straight to the shop screens, no profile asked, no way to order (AC57) | Playwright (the Google shop sign-in; "no way to order": Planned for M3) |
-| A18 | First Google sign-in of a customer | Sent to profile completion before ordering; a phone number another account has is refused (AC16) | Planned |
+| A17 | Sign in with an account whose email is in the shop list, by Google and by phone + password | Straight to the shop screens, no profile asked, no way to order (AC57) | Playwright |
+| A18 | First Google sign-in of a customer | Sent to profile completion before ordering; a phone number another account has is refused (AC16) | Playwright and Test |
 
 ## 14. Building on real data (CN-59)
 
@@ -195,8 +195,8 @@ Written in the Plan step before any code (X6); each runs in the milestone of [pl
 | # | Steps | Expected | How run |
 |---|---|---|---|
 | R1 | Shop: add a dish with a photo, one with a drawing and no photo, one with neither; customer opens the day menu (M2) | Photo; drawing; plain rice bowl (AC58) | Playwright and Test (the customer's day menu since M2-4) |
-| R2 | Customer adds a dish at 45,000 to Monday's cart; shop changes the price to 50,000; customer opens the cart and places it (M3) | 50,000 with "Price changed from 45,000"; the order is 50,000 (AC59) | Planned |
-| R3 | Customer has a fixed dish and a plate in the cart; shop takes the fixed dish off the day's menu and deactivates a dish of the plate (M3) | Both lines "No longer on sale today"; placing blocked until they are removed (AC60) | Planned |
+| R2 | Customer adds a dish at 45,000 to Monday's cart; shop changes the price to 50,000; customer opens the cart and places it (M3) | 50,000 with "Price changed from 45,000"; the order is 50,000 (AC59) | Playwright and Test |
+| R3 | Customer has a fixed dish and a plate in the cart; shop takes the fixed dish off the day's menu and deactivates a dish of the plate (M3) | Both lines "No longer on sale today"; placing blocked until they are removed (AC60) | Playwright and Test |
 | R4 | Two shop accounts, refund pending over an hour; the first taps "Seen" (M4) | Hidden on both for one hour (AC61) | Planned |
 | R5 | Customer opens Edit; shop starts preparing the order; customer taps Save (M5) | Not saved; "This order has just changed" with the reason; the latest order shown (AC62) | Planned |
 | R6 | Customer opens Edit; shop confirms the payment; customer taps Save (M4) | The edit is saved (AC62) | Planned |
@@ -208,10 +208,10 @@ Written in the Plan step before any code (X6); each runs in the milestone of [pl
 
 | # | Steps | Expected | How run |
 |---|---|---|---|
-| P1 | Shop: "Stop selling" on a dish that an order still to be delivered contains (M3) | Refused with the reason; the order unchanged (AC63) | Planned |
+| P1 | Shop: "Stop selling" on a dish that an order still to be delivered contains (M3) | Refused with the reason; the order unchanged (AC63) | Playwright and Test |
 | P2 | Customer adds a dish in an edit; shop changes its price; customer saves (M4) | "Price changed from X", saved at the new price (AC64) | Planned |
 | P3 | Customer adds a dish in an edit; shop takes it off the day's menu; customer saves (M4) | "No longer on sale today"; Save refused until the line is removed (AC64) | Planned |
-| P4 | Cart shown at 50,000; shop sets 55,000; customer taps to place (M3) | Nothing placed; 55,000 with "Price changed from 50,000"; second tap places it (AC65) | Planned |
+| P4 | Cart shown at 50,000; shop sets 55,000; customer taps to place (M3) | Nothing placed; 55,000 with "Price changed from 50,000"; second tap places it (AC65) | Playwright and Test |
 | P5 | Same order edited on two devices; device 1 saves, then device 2 (M4) | Device 2: "This order has just changed", shows device 1's version (AC66) | Planned |
 | P6 | Sign up again with the phone and the email of an unconfirmed account (M1) | "Check your email to confirm" with "Send again" to the first email; no new account (AC67) | Playwright |
 | P7 | Sign in with a wrong password, an unknown phone, a Google account's email (M1) | "Wrong password"; "No account with this phone number or email"; "This account signs in with Google" (AC68) | Playwright |
@@ -232,8 +232,8 @@ Written in the Plan step before any code (X6); each runs in the milestone of [pl
 | # | Steps | Expected | How run |
 |---|---|---|---|
 | Q1 | Dishes screen: surcharge -5,000, price -5,000 (M2) | Both refused under the field; 0 and 45,000 saved (AC77) | Playwright and Test |
-| Q2 | Cart with a 2-main plate; shop lowers the main maximum to 1; in another case raises the base price (M3) | "This plate no longer fits the rules", placing blocked; "Price changed from 50,000" (AC78) | Planned |
-| Q3 | At 10:00, today on the default 09:30; shop sets the default to 11:00 (M3) | Today stays closed for ordering; tomorrow closes at 11:00 (AC79) | Planned |
+| Q2 | Cart with a 2-main plate; shop lowers the main maximum to 1; in another case raises the base price (M3) | "This plate no longer fits the rules", placing blocked; "Price changed from 50,000" (AC78) | Test |
+| Q3 | At 10:00, today on the default 09:30; shop sets the default to 11:00 (M3) | Today stays closed for ordering; tomorrow closes at 11:00 (AC79) | Test |
 | Q4 | Unpaid order; shop changes the bank; customer opens Payment (M3) | QR with the new bank (AC80) | Planned |
 | Q5 | Buildings: add "Tòa XYZ" at 11:45 (prototype: this PR; real: M2) | Approved at once; a customer can pick it (AC81) | Playwright (real, M2-3) and Test |
 | Q6 | Shop declines a customer's pending default building; the customer goes to order; in another case the customer signs in again to `/` (M4) | Profile first with "The shop does not deliver to …"; after saving, `/` (AC82, CN-67) | Planned |
@@ -244,8 +244,8 @@ Written in the Plan step before any code (X6); each runs in the milestone of [pl
 | Q11 | Paid 50,000 order edited to 40,000 (M4) | Needs refund 10,000, reason "edit lowered the total" (AC7) | Planned |
 | Q12 | Day with orders and none Preparing: mark it closed; then a day with one Preparing (M5) | All active orders Rejected, paid ones Need refund, customers see it closed; the second cannot be closed (AC13) | Planned |
 | Q13 | A dish in active orders: change its price, try to remove it from the day, reject those orders, remove it (M4) | Old orders keep the old price; removal refused until the orders are rejected (AC15) | Planned |
-| Q14 | Browser set to another time zone: week, cutoffs, delivery times (M3) | Shown and enforced in Asia/Ho_Chi_Minh (AC17) | Planned |
-| Q15 | Monday's cart has items; add a dish to Tuesday and place Tuesday (M3) | Tuesday's order created; Monday's cart unchanged (AC21) | Planned |
+| Q14 | Browser set to another time zone: week, cutoffs, delivery times (M3) | Shown and enforced in Asia/Ho_Chi_Minh (AC17) | Playwright and Test |
+| Q15 | Monday's cart has items; add a dish to Tuesday and place Tuesday (M3) | Tuesday's order created; Monday's cart unchanged (AC21) | Playwright and Test |
 | Q16 | Pending building with one Unpaid and one Paid order: decline (M4) | The list with 0 and the paid amount first; then both Rejected, the paid one Needs refund (AC24) | Planned |
 | Q17 | After the cutoff, an order Preparing and not Paid: open the cutoff review (M5) | Keep only, no reject (AC25) | Planned |
 | Q18 | Paid order cancelled; customer enters bank, account and holder; another without (M4) | Refunds shows the destination; the other "has not sent an account" and can still be marked (AC27) | Planned |
@@ -260,7 +260,7 @@ Written in the Plan step before any code (X6); each runs in the milestone of [pl
 |---|---|---|---|
 | V1 | Paid 45,000 order with Cơm sườn ram; price raised to 50,000; edit, add one more, save (M4) | A new line at 50,000 with "Price changed from 45,000"; total 95,000, 50,000 owed (AC86) | Planned |
 | V2 | Order with a 2-main plate; main maximum lowered to 1; edit, raise the plate, then remove it (M4) | Raise refused with "This plate no longer fits the rules"; removing allowed (AC87) | Planned |
-| V3 | At 10:00, today open until 11:00; shop sets today's cutoff, or the default, to 09:00; customer places an order (M3) | Closed at once; refused, cutoff passed (AC88) | Planned |
+| V3 | At 10:00, today open until 11:00; shop sets today's cutoff, or the default, to 09:00; customer places an order (M3) | Closed at once; refused, cutoff passed (AC88) | Test |
 | V4 | Today: one Bún bò order Delivered, one Delivering; remove Bún bò from today's menu, then again after the second is Delivered (M5) | Refused, then allowed (AC89) | Planned |
 | V5 | Waiting account 0912 345 678 / lan@gmial.com; sign up with the same phone and another email, or the same email and another phone (M1) | The waiting account is replaced; the old link fails; a new link is sent (AC90) | Playwright (and a Vitest test of a refusal by the sign-in service) |
 | V6 | Waiting phone account with lan@gmail.com; Google sign-in as lan@gmail.com (M1) | Not signed in; the "not confirmed yet" message with "Send the confirmation link again" (AC91) | Playwright |
@@ -561,30 +561,33 @@ Written with the Lead's answers when PR M3-1 started (X6). The two letters CT (c
 
 | # | Steps | Expected | How run |
 |---|---|---|---|
-| CT1 | Lan adds Cơm sườn ram at 45,000; shop sets 50,000; Lan reloads the cart; shop sets 55,000; Lan taps "Place order" (M3) | "Price changed from 45,000" after the reload; after the tap nothing placed, 55,000 with "Price changed from 50,000" (AC267) | Planned |
-| CT2 | Phone shows Cơm sườn ram ×1 = 45,000; laptop raises it to ×3; phone taps "Place order", then again (M3) | First tap: nothing placed, ×3 = 135,000 shown; second tap: order of 135,000 (AC268) | Planned |
-| CT3 | Bún bò Huế added at 45,000; shop sets 50,000, then takes it off Monday's menu; Lan opens the cart (M3) | 50,000 and only "No longer on sale today"; placing blocked (AC269) | Planned |
+| CT1 | Lan adds Cơm sườn ram at 45,000; shop sets 50,000; Lan reloads the cart; shop sets 55,000; Lan taps "Place order" (M3) | "Price changed from 45,000" after the reload; after the tap nothing placed, 55,000 with "Price changed from 50,000" (AC267) | Playwright and Test |
+| CT2 | Phone shows Cơm sườn ram ×1 = 45,000; laptop raises it to ×3; phone taps "Place order", then again (M3) | First tap: nothing placed, ×3 = 135,000 shown; second tap: order of 135,000 (AC268) | Test |
+| CT3 | Bún bò Huế added at 45,000; shop sets 50,000, then takes it off Monday's menu; Lan opens the cart (M3) | 50,000 and only "No longer on sale today"; placing blocked (AC269) | Test |
 | CT4 | Order LA1202001 for 2 December 2026 exists; with the clock on 1 December 2027 a customer places for 2 December 2027 (M3) | The new order is LA1202001 too; both exist (AC270) | Test |
-| CT5 | Thursday cart: Bún bò (ready meal) and a plate Cá kho tộ + Rau muống ("Rau" maximum 1); shop clears Bún bò's price; in another case moves Cá kho tộ to "Rau" (M3) | "No longer on sale today" on Bún bò; "This plate no longer fits the rules" on the plate (AC271) | Planned |
-| CT6 | Bình's Placed order has Bún bò (ready meal) and a plate with Cá kho tộ; on Dishes clear Bún bò's price, Save; take Cá kho tộ out of its group, Save; move it to "Rau", Save (M3) | Two refusals with "This dish is in orders still to be delivered", nothing saved; the third saved, the order unchanged (AC272) | Planned |
+| CT5 | Thursday cart: Bún bò (ready meal) and a plate Cá kho tộ + Rau muống ("Rau" maximum 1); shop clears Bún bò's price; in another case moves Cá kho tộ to "Rau" (M3) | "No longer on sale today" on Bún bò; "This plate no longer fits the rules" on the plate (AC271) | Test |
+| CT6 | Bình's Placed order has Bún bò (ready meal) and a plate with Cá kho tộ; on Dishes clear Bún bò's price, Save; take Cá kho tộ out of its group, Save; move it to "Rau", Save (M3) | Two refusals with "This dish is in orders still to be delivered", nothing saved; the third saved, the order unchanged (AC272) | Test |
 | CT7 | The same as CT6 with Bình's order Delivered (M3) | Every Save works (BR-6, CN-61) | Test |
-| CT8 | Monday's Placed order has Bún bò; on Monday's form untick Bún bò, tick Cơm gà, set the cutoff 10:00, Save (M3) | Nothing saved; the reason under Bún bò; ticks and 10:00 as typed (AC273) | Planned |
-| CT9 | Tuesday's Placed order has Bún bò; "Stop selling" Bún bò on Dishes (M3) | Refused with "This dish is in orders still to be delivered" (an order of another day blocks it, AC63) | Planned |
-| CT10 | Lan picks her proposed "Tòa ABC" in the cart; another device approves Minh's "Tòa ABC"; Lan taps "Place order" (M3) | Placed to the approved Tòa ABC, no message (AC274) | Planned |
-| CT11 | Default Tòa ABC: propose "Tòa XYZ" in Tuesday's cart and place; propose "Tòa MNO" in Wednesday's cart and leave (M3) | Order to Tòa XYZ; default still Tòa ABC; Tòa MNO pending in the shop's list (AC275) | Planned |
-| CT12 | Monday's cart: type "Tầng 3", pick another building, "+ Add more", back to the cart (M3) | Note empty, the default building (AC276) | Planned |
-| CT13 | Tuesday's cart of 85,000: "Place order"; open `/` (M3, before M3-2) | "Order LA… placed · 85,000. Payment comes in a later version"; no "Ordering in the real app comes in a later version" on `/` (AC277) | Planned |
-| CT14 | B (Google, no phone): open Monday, tap "Add" on Cơm gà; save the profile; in another case open the cart (M3) | Profile first, then back on Monday (or the cart); the cart still empty (AC278) | Planned |
-| CT15 | A line in yesterday's cart and one in today's: open the cart (M3) | Only today's card; "Cart" 1; yesterday's line gone (AC279) | Planned |
-| CT16 | A line "Bún bò Huế" ×2 marked "No longer on sale today": tap "+", then "−" (M3) | "+" disabled; ×1 after "−" (AC280) | Planned |
-| CT17 | Add the plate Cá kho tộ + Rau muống; build Rau muống + Cá kho tộ and "Add" (M3) | One line ×2 = 90,000 (AC281) | Planned |
-| CT18 | Note of 201 characters, "Place order"; a line raised to 99 (M3) | Message under the note, nothing placed; "+" disabled at 99 (AC282) | Planned |
-| CT19 | Pending Tòa XYZ with one Cancelled order, Tòa MNO with one Placed order, nobody's default: open Buildings (M3) | "Nobody has picked it as their building" on Tòa XYZ only (AC283) | Planned |
-| CT20 | Pending Tòa ABC of Lan with Lan's Placed order; approve another customer's "Tòa ABC" (M3) | Lan's order now goes to the approved Tòa ABC (AC246) | Planned |
-| CT21 | Cart shows Cơm sườn ram ×1 at 50,000 with "Price changed from 45,000"; "Add" it again on the menu (M3) | ×2 = 100,000, no notice (AC284) | Planned |
-| CT22 | Cart: Cơm sườn ram 50,000 "Price changed from 45,000", Bún bò 45,000; shop sets Bún bò 50,000; "Place order" (M3) | Nothing placed; Cơm sườn ram still "from 45,000"; Bún bò 50,000 "from 45,000" (AC285) | Planned |
-| CT23 | Cart has Cơm gà ×97; on the menu set 5 and "Add" (M3) | Nothing added; "At most 99 portions of a dish, 2 more can be added" (AC286) | Planned |
-| CT24 | Bún bò only a ready meal, in Bình's Placed order; Dishes: clear its price, Save (M3) | Nothing saved; both messages (AC287) | Planned |
-| CT25 | Cart has a 2-main plate added at 50,000; shop sets the main maximum to 1 and the base price +5,000 (M3) | 55,000 and only "This plate no longer fits the rules" (AC288) | Planned |
-| CT26 | Carts with Cơm gà ×2 and a plate ×1: look at the header (M3) | "Cart" 3 (AC289) | Planned |
-| CT27 | B (incomplete profile) picks Cá kho tộ + Rau muống on the plate builder, "Add", saves the profile (M3) | Back on the plate builder, both still picked; cart empty (AC290) | Planned |
+| CT8 | Monday's Placed order has Bún bò; on Monday's form untick Bún bò, tick Cơm gà, set the cutoff 10:00, Save (M3) | Nothing saved; the reason under Bún bò; ticks and 10:00 as typed (AC273) | Test |
+| CT9 | Tuesday's Placed order has Bún bò; "Stop selling" Bún bò on Dishes (M3) | Refused with "This dish is in orders still to be delivered" (an order of another day blocks it, AC63) | Test |
+| CT10 | Lan picks her proposed "Tòa ABC" in the cart; another device approves Minh's "Tòa ABC"; Lan taps "Place order" (M3) | Placed to the approved Tòa ABC, no message (AC274) | Test |
+| CT11 | Default Tòa ABC: propose "Tòa XYZ" in Tuesday's cart and place; propose "Tòa MNO" in Wednesday's cart and leave (M3) | Order to Tòa XYZ; default still Tòa ABC; Tòa MNO pending in the shop's list (AC275) | Playwright and Test |
+| CT12 | Monday's cart: type "Tầng 3", pick another building, "+ Add more", back to the cart (M3) | Note empty, the default building (AC276) | Playwright |
+| CT13 | Tuesday's cart of 85,000: "Place order"; open `/` (M3, before M3-2) | "Order LA… placed · 85,000. Payment comes in a later version"; no "Ordering in the real app comes in a later version" on `/` (AC277) | Playwright and Test |
+| CT14 | B (Google, no phone): open Monday, tap "Add" on Cơm gà; save the profile; in another case open the cart (M3) | Profile first, then back on Monday (or the cart); the cart still empty (AC278) | Playwright |
+| CT15 | A line in yesterday's cart and one in today's: open the cart (M3) | Only today's card; "Cart" 1; yesterday's line gone (AC279) | Test |
+| CT16 | A line "Bún bò Huế" ×2 marked "No longer on sale today": tap "+", then "−" (M3) | "+" disabled; ×1 after "−" (AC280) | Playwright and Test |
+| CT17 | Add the plate Cá kho tộ + Rau muống; build Rau muống + Cá kho tộ and "Add" (M3) | One line ×2 = 90,000 (AC281) | Test |
+| CT18 | Note of 201 characters, "Place order"; a line raised to 99 (M3) | Message under the note, nothing placed; "+" disabled at 99 (AC282) | Test |
+| CT19 | Pending Tòa XYZ with one Cancelled order, Tòa MNO with one Placed order, nobody's default: open Buildings (M3) | "Nobody has picked it as their building" on Tòa XYZ only (AC283) | Test |
+| CT20 | Pending Tòa ABC of Lan with Lan's Placed order; approve another customer's "Tòa ABC" (M3) | Lan's order now goes to the approved Tòa ABC (AC246) | Test |
+| CT21 | Cart shows Cơm sườn ram ×1 at 50,000 with "Price changed from 45,000"; "Add" it again on the menu (M3) | ×2 = 100,000, no notice (AC284) | Test |
+| CT28 | Menu open with Cơm sườn ram at 50,000; shop sets 55,000; "Add" (M3, CN-88) | The cart line 55,000, no "Price changed from" (AC291) | Test |
+| CT29 | Bún bò added at 45,000, its price cleared; Cơm sườn 50,000; open the cart (M3, CN-88) | Bún bò 45,000 with "No longer on sale today"; total 95,000 (AC292) | Test |
+| CT30 | 999 orders for 2 December; place one more (M3, CN-88) | Code LA12021000 (AC293) | Test |
+| CT22 | Cart: Cơm sườn ram 50,000 "Price changed from 45,000", Bún bò 45,000; shop sets Bún bò 50,000; "Place order" (M3) | Nothing placed; Cơm sườn ram still "from 45,000"; Bún bò 50,000 "from 45,000" (AC285) | Test |
+| CT23 | Cart has Cơm gà ×97; on the menu set 5 and "Add" (M3) | Nothing added; "At most 99 portions of a dish, 2 more can be added" (AC286) | Test |
+| CT24 | Bún bò only a ready meal, in Bình's Placed order; Dishes: clear its price, Save (M3) | Nothing saved; both messages (AC287) | Test |
+| CT25 | Cart has a 2-main plate added at 50,000; shop sets the main maximum to 1 and the base price +5,000 (M3) | 55,000 and only "This plate no longer fits the rules" (AC288) | Test |
+| CT26 | Carts with Cơm gà ×2 and a plate ×1: look at the header (M3) | "Cart" 3 (AC289) | Playwright and Test |
+| CT27 | B (incomplete profile) picks Cá kho tộ + Rau muống on the plate builder, "Add", saves the profile (M3) | Back on the plate builder, both still picked; cart empty (AC290) | Playwright |

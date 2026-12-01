@@ -66,7 +66,7 @@ export async function saveDishAction(input: DishInput): Promise<shop.DishAnswer>
   return r
 }
 
-export async function setDishActiveAction(id: string, active: boolean): Promise<{ ok: boolean }> {
+export async function setDishActiveAction(id: string, active: boolean): Promise<{ ok: boolean; error?: 'dishInActiveOrders' }> {
   const deps = await shopDeps()
   if (!deps || typeof id !== 'string' || !UUID.test(id) || typeof active !== 'boolean') return { ok: false }
   const r = await shop.setDishActive(deps, id, active)

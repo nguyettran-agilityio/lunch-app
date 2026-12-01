@@ -19,11 +19,14 @@ export function RealShell({
   home = '/',
   browserOnlyLang = false,
   shop = false,
+  cartCount = 0,
   children,
 }: {
   lang: Lang
   signedIn: boolean
   home?: string
+  /** The total portions of the customer's carts, on "Cart" in the header menu (CN-87, AC289). */
+  cartCount?: number
   /** A shop account: the header menu has the real shop screens (Dishes, Build-your-own rules, Days, Settings, Buildings). */
   shop?: boolean
   /** The VI/EN switch changes only the browser, not the account signed in (the reset page, CN-75). */
@@ -48,7 +51,7 @@ export function RealShell({
           <div className="flex items-center gap-2">
             <LangSwitch lang={lang} browserOnly={browserOnlyLang} />
             {/* A shop account on a page open to everyone has `/shop` as home and no customer links (CN-85). */}
-            {signedIn && <AccountMenu lang={lang} shop={shop} customer={!shop && home === '/'} />}
+            {signedIn && <AccountMenu lang={lang} shop={shop} customer={!shop && home === '/'} cartCount={cartCount} />}
           </div>
         </div>
       </header>
@@ -91,7 +94,7 @@ function LangSwitch({ lang, browserOnly }: { lang: Lang; browserOnly: boolean })
  * The header menu (CN-64): a disclosure with the real shop screens for a shop account, or "This
  * week" and "Profile" for a customer (CN-85), then "Sign out".
  */
-function AccountMenu({ lang, shop, customer }: { lang: Lang; shop: boolean; customer: boolean }) {
+function AccountMenu({ lang, shop, customer, cartCount }: { lang: Lang; shop: boolean; customer: boolean; cartCount: number }) {
   const m = messages[lang].real
   const s = messages[lang].shopSetup
   const item = 'flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-semibold hover:bg-tray'
@@ -106,6 +109,15 @@ function AccountMenu({ lang, shop, customer }: { lang: Lang; shop: boolean; cust
           <nav aria-label={m.customerNav} className="mb-1 border-b border-steel pb-1">
             <Link href="/" className={item}>
               {m.navWeek}
+            </Link>
+            {/* "Cart" with the total portions of every cart (CN-87, AC289). */}
+            <Link href="/cart" className={cx(item, 'justify-between gap-3')} data-nav-cart>
+              {m.navCart}
+              {cartCount > 0 && (
+                <span className="rounded-full bg-leaf px-2 py-0.5 text-[13px] font-bold text-on-leaf" data-cart-count>
+                  {cartCount}
+                </span>
+              )}
             </Link>
             <Link href="/profile" className={item}>
               {m.navProfile}
