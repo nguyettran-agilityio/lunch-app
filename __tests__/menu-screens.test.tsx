@@ -7,13 +7,22 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { plateValid } from '../src/domain/logic'
 import type { Dish, DishGroup, ServiceDay, State } from '../src/domain/types'
 
-const nav = vi.hoisted(() => ({ params: new URLSearchParams() }))
+const nav = vi.hoisted(() => ({ params: new URLSearchParams(), push: vi.fn() }))
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: nav.push, back: vi.fn() }),
   useSearchParams: () => nav.params,
 }))
+// The real provider's Server Actions (PR M3-1); each test sets what they answer.
+const actions = vi.hoisted(() => ({
+  addToCartAction: vi.fn(),
+  setCartQtyAction: vi.fn(),
+  removeCartLineAction: vi.fn(),
+  placeOrderAction: vi.fn(),
+}))
+vi.mock('../src/server/actions/customer', () => actions)
+vi.mock('../src/server/actions/profile', () => ({ proposeBuildingAction: vi.fn() }))
 
 const { CustomerPage } = await import('../src/screens/customer/CustomerPage')
 
@@ -87,26 +96,26 @@ function show(screenName: 'week' | 'day' | 'plate', s: State, d = TODAY, greetin
 afterEach(cleanup)
 
 describe('the real customer screens', () => {
-  test('AC252 U1 the week: the greeting line, then "comes in a later version", then the week; no "Add" on the day menu or the plate builder', () => {
+  // AC252 described the week before M3; from PR M3-1 the line "comes in a later version" goes and
+  // "Add", the quantity field and the cart card show (CN-87, AC277).
+  test('AC252 AC277 U1 CT13 the week: the greeting line, then the week, without "comes in a later version"; "Add" and the cart card on the day menu and the plate builder', () => {
     const s = state([day(TODAY, ['bunbo', 'ga'], ['trung', 'cakho', 'raumuong'])])
     show('week', s, TODAY, 'Lan')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Xin chào, Lan')
-    const later = screen.getByText('Đặt cơm trên app thật sẽ có ở bản sau.')
-    expect(screen.getByRole('heading', { level: 1 }).compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText('Đặt cơm trên app thật sẽ có ở bản sau.')).toBeNull()
     expect(
-      later.compareDocumentPosition(screen.getByRole('heading', { level: 2, name: 'Hôm nay ăn gì?' })) & Node.DOCUMENT_POSITION_FOLLOWING,
+      screen.getByRole('heading', { level: 1 }).compareDocumentPosition(screen.getByRole('heading', { level: 2, name: 'Hôm nay ăn gì?' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(screen.getByText('Nhận đơn đến 09:30')).toBeTruthy()
     cleanup()
-    // A cart line in the state: the cart card would show if "Add" and the cart were on (M3).
     show('day', { ...s, carts: { [TODAY]: [{ id: 'l1', kind: 'fixed', dishId: 'bunbo', qty: 1, unitPrice: 45000 }] } })
-    expect(screen.queryByRole('button', { name: 'Thêm' })).toBeNull()
-    expect(screen.queryByText('Xem giỏ')).toBeNull()
-    expect(screen.getByText('45.000 ₫')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Thêm' })).toHaveLength(2)
+    expect(screen.getByText('Xem giỏ')).toBeTruthy()
     cleanup()
     show('plate', s)
-    expect(screen.queryByRole('button', { name: 'Thêm đĩa vào giỏ' })).toBeNull()
-    expect(screen.queryByText('Số đĩa')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Thêm đĩa vào giỏ' })).toBeTruthy()
+    expect(screen.getByText('Số đĩa')).toBeTruthy()
   })
 
   test('AC253 U2 a day of ready meals only has no build-your-own card; A–Z by the name shown in each language; a day of build-your-own dishes only has no "Ready meals"', () => {

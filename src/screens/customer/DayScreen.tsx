@@ -1,11 +1,22 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { DishArt, EmptyArt, PlateArt } from '@/components/art'
 import { DayLabel } from '@/components/parts'
-import { Button, Card, LinkButton, Notice, PageTitle, cx } from '@/components/ui'
-import { byShownName, cutoffOf, dayState, dishDescription, dishName, findDay, findDish, linesTotal } from '@/domain/logic'
+import { Button, Card, LinkButton, Notice, PageTitle, QtyStepper, cx } from '@/components/ui'
+import {
+  MAX_PORTIONS,
+  byShownName,
+  currentPrice,
+  cutoffOf,
+  dayState,
+  dishDescription,
+  dishName,
+  findDay,
+  findDish,
+  type ErrorCode,
+} from '@/domain/logic'
 import { hhmm } from '@/domain/time'
 import { useActions, useApp } from '@/screens/app'
 
@@ -16,10 +27,16 @@ import { useActions, useApp } from '@/screens/app'
  */
 export function DayScreen() {
   const date = useSearchParams().get('d') ?? ''
-  const { s, m, money, photoOf, ordering } = useApp()
+  const router = useRouter()
+  const { s, m, money, photoOf, ordering, profileComplete } = useApp()
   const { addToCart, pending } = useActions()
   // The last dish added, with a counter so every tap, also on a dish already in the cart, shows feedback.
-  const [justAdded, setJustAdded] = useState<{ id: string; tap: number } | null>(null)
+  const [justAdded, setJustAdded] = useState<{ id: string; tap: number; qty: number } | null>(null)
+  // A dish "Add" refused, with its reason, shown under it; `left` from the server (CN-87, AC286).
+  const [refused, setRefused] = useState<{ id: string; error: ErrorCode; left?: number } | null>(null)
+  // The quantity of each ready meal's "Add", 1 at first (AC286).
+  const [qtys, setQtys] = useState<Record<string, number>>({})
+  const qtyOf = (id: string) => qtys[id] ?? 1
   const day = findDay(s, date)
   const state = dayState(s, date)
   const cutoff = hhmm(cutoffOf(s, date))
@@ -96,26 +113,50 @@ export function DayScreen() {
                       <p aria-live="polite" className="text-sm font-semibold text-leaf empty:hidden sm:min-h-5 sm:empty:block">
                         {flash ? (
                           <span key={justAdded.tap} className="fill-in inline-block">
-                            ✓ {m.day.addedMore(dishName(s, id), inCart)}
+                            ✓ {m.day.addedMore(dishName(s, id), inCart, justAdded.qty)}
                           </span>
                         ) : inCart > 0 ? (
                           m.day.inCart(inCart)
                         ) : null}
                       </p>
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="font-display text-xl font-bold tracking-tight sm:text-[22px]">{money(dish.price)}</span>
                         {ordering && (
-                          <Button
-                            disabled={pending || state !== 'open'}
-                            onClick={async () => {
-                              const r = await addToCart(date, { kind: 'fixed', dishId: id, qty: 1, unitPrice: dish.price! })
-                              if (r.ok) setJustAdded({ id, tap: (justAdded?.tap ?? 0) + 1 })
-                            }}
-                          >
-                            {m.day.add}
-                          </Button>
+                          <div className="flex items-center gap-2">
+                            {/* The quantity field, at most 99 (BR-11a, CN-87, AC286). */}
+                            <QtyStepper
+                              value={qtyOf(id)}
+                              min={1}
+                              max={MAX_PORTIONS}
+                              disabled={pending || state !== 'open'}
+                              onChange={(v) => setQtys((q) => ({ ...q, [id]: v }))}
+                            />
+                            <Button
+                              disabled={pending || state !== 'open'}
+                              onClick={async () => {
+                                // An incomplete profile goes to the profile first, then back here; nothing is added (BR-15, AC16, AC278).
+                                if (profileComplete === false) return router.push(`/profile?next=${encodeURIComponent(`/day?d=${date}`)}`)
+                                setRefused(null)
+                                const qty = qtyOf(id)
+                                const r = await addToCart(date, { kind: 'fixed', dishId: id, qty, unitPrice: dish.price! })
+                                if (r.ok) {
+                                  setJustAdded({ id, tap: (justAdded?.tap ?? 0) + 1, qty })
+                                  setQtys((q) => ({ ...q, [id]: 1 }))
+                                } else setRefused({ id, error: r.error, left: r.left })
+                              }}
+                            >
+                              {m.day.add}
+                            </Button>
+                          </div>
                         )}
                       </div>
+                      {refused?.id === id && (
+                        <p role="alert" className="text-sm font-medium text-chili">
+                          {refused.error === 'tooManyPortions'
+                            ? m.cart.tooMany(refused.left ?? Math.max(0, MAX_PORTIONS - inCart))
+                            : m.errors[refused.error]}
+                        </p>
+                      )}
                     </div>
                   </li>
                 )
@@ -149,7 +190,8 @@ export function DayScreen() {
               <Card>
                 <p className="flex justify-between font-semibold">
                   <span>{m.week.inCart(cartQty)}</span>
-                  <span>{money(linesTotal(cart))}</span>
+                  {/* The current prices, as the cart shows them (BR-11b). */}
+                  <span>{money(cart.reduce((sum, l) => sum + (currentPrice(s, l) ?? l.unitPrice) * l.qty, 0))}</span>
                 </p>
                 <LinkButton href="/cart" variant="secondary" className="mt-3 w-full">
                   {m.day.viewCart}

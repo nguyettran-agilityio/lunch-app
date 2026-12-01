@@ -69,7 +69,7 @@ const protoActions: { [K in keyof Actions]: (...args: Parameters<Actions[K]>) =>
   addToCart: (date, line) => apply((s, newId) => logic.addToCart(s, date, line, newId)),
   setCartQty: (date, lineId, qty) => apply((s) => logic.setCartQty(s, date, lineId, qty)),
   proposeBuilding: (name, address) => apply((s, newId) => logic.proposeBuilding(s, name, address, newId)),
-  placeOrder: (date, buildingId, note) => apply((s, newId) => logic.placeOrder(s, date, buildingId, note, newId)),
+  placeOrder: (date, buildingId, note, shown) => apply((s, newId) => logic.placeOrder(s, date, buildingId, note, newId, shown)),
   reportTransfer: (id) => apply((s, newId) => logic.reportTransfer(s, id, newId)),
   cancelOrder: (id) => apply((s, newId) => logic.cancelOrder(s, id, newId)),
   editOrder: (id, lines, buildingId, note) => {

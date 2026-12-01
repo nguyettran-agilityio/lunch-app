@@ -5,10 +5,11 @@ import 'server-only'
 import { eq } from 'drizzle-orm'
 import { BANKS } from '@/domain/banks'
 import * as rules from '@/domain/days'
+import { dishHeld } from '@/domain/logic'
 import type { Clock, DateStr, Dish } from '@/domain/types'
 import { inTransaction, type AnyDb } from '@/server/db/client'
 import { dayMenu, serviceDays, shopSettings } from '@/server/db/schema'
-import { loadDays, loadDishes, loadSettings, type SavedSettings } from '@/server/load'
+import { loadDays, loadDishes, loadOrdersToDeliver, loadSettings, type SavedSettings } from '@/server/load'
 
 export type DaysDeps = { db: AnyDb; clock: Clock }
 
@@ -41,10 +42,25 @@ export async function saveDay(deps: DaysDeps, input: rules.DayInput): Promise<Da
   return inTransaction(deps.db, async (tx) => {
     await tx.insert(serviceDays).values({ date: input.date }).onConflictDoNothing()
     await tx.select({ date: serviceDays.date }).from(serviceDays).where(eq(serviceDays.date, input.date)).for('update')
-    const [[found], dishes, settings] = await Promise.all([loadDays(tx, [input.date]), loadDishes(tx), loadSettings(tx)])
+    const [[found], dishes, settings, held] = await Promise.all([
+      loadDays(tx, [input.date]),
+      loadDishes(tx),
+      loadSettings(tx),
+      loadOrdersToDeliver(tx, input.date),
+    ])
     // The row exists now (inserted above); the fallback only satisfies the type.
     const day: rules.DayRow = found ?? { date: input.date, cutoff: null, lockedCutoff: null, closed: false, menu: [] }
-    const r = rules.saveDay({ clock: deps.clock, defaultCutoff: rules.defaultCutoffOf(settings.defaultCutoff), day, dishes }, input)
+    const r = rules.saveDay(
+      {
+        clock: deps.clock,
+        defaultCutoff: rules.defaultCutoffOf(settings.defaultCutoff),
+        day,
+        dishes,
+        // That day's orders still to be delivered hold their dishes on the menu (BR-6, CN-62, CN-87, AC273).
+        held: (dishId, kind) => dishHeld(held, dishId, kind === 'fixed' ? 'fixed' : 'plate', input.date),
+      },
+      input,
+    )
     if (!r.ok) {
       // Nothing is written; the row created above for a new day is taken back with the transaction.
       if ('closesToday' in r) throw new Refused({ ok: false, closesToday: true })

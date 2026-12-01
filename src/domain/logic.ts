@@ -48,6 +48,16 @@ export type ErrorCode =
   | 'refundToMissing'
   | 'cashNotAllowed'
   | 'notFound'
+  // Carts and placing an order (BR-11b, BR-15, CN-59 – CN-62, CN-87, PR M3-1).
+  | 'notOnSale'
+  | 'plateNotFitting'
+  | 'priceChanged'
+  | 'cartChanged'
+  | 'tooManyPortions'
+  | 'noteTooLong'
+  | 'profileIncomplete'
+  // A dish an order still to be delivered holds (BR-6, CN-60 – CN-62, CN-87).
+  | 'dishInActiveOrders'
 
 export type Result = { ok: true; state: State; id?: string } | { ok: false; error: ErrorCode }
 
@@ -139,6 +149,11 @@ export function platePrice(s: State, picks: string[]): number {
 export function plateValid(s: State, date: DateStr, picks: string[]): boolean {
   const components = findDay(s, date)?.menu?.components ?? []
   if (picks.some((id) => !components.includes(id))) return false
+  return plateFits(s, picks)
+}
+
+/** Every group has between its minimum and maximum dishes, on the current groups (BR-9, CN-61, CN-87). */
+export function plateFits(s: State, picks: string[]): boolean {
   for (const [groupId, n] of groupCounts(s, picks)) {
     const g = findGroup(s, groupId)
     if (g && (n < g.min || n > g.max)) return false
@@ -236,27 +251,112 @@ export const customerRefundMethod = (o: Order): RefundMethod => (o.refundTo?.kin
 
 // ---------- Customer actions ----------
 
-export function addToCart(s: State, date: DateStr, line: NewLine, newId: NewId): Result {
-  if (dayState(s, date) !== 'open') return fail(dayState(s, date) === 'pastCutoff' ? 'pastCutoff' : 'dayNotOpen')
-  if (line.kind === 'plate' && !plateValid(s, date, line.picks)) return fail('invalidPlate')
-  const cart = s.carts[date] ?? []
-  // Same fixed dish again: add to the existing line.
-  if (line.kind === 'fixed') {
-    const same = cart.find((l) => l.kind === 'fixed' && l.dishId === line.dishId)
-    if (same) return setCartQty(s, date, same.id, same.qty + line.qty)
-  }
-  const id = newId('l')
-  return ok({ ...s, carts: { ...s.carts, [date]: [...cart, { ...line, id } as Line] } }, id)
+/** At most 99 portions of one cart line (CN-87, AC282, AC286). */
+export const MAX_PORTIONS = 99
+/** At most 200 characters in a delivery note, spaces at the start and end removed (CN-87, AC282). */
+export const NOTE_MAX = 200
+
+/** How a cart line stands now (BR-11b, CN-59 – CN-61, CN-87). */
+export type CartLineState = 'ok' | 'priceChanged' | 'notOnSale' | 'plateNotFitting'
+
+/** The price of a cart line now: the ready meal's price, or the plate's price on the current rules; null when no longer a ready meal. */
+export function currentPrice(s: State, l: Line | NewLine): number | null {
+  return l.kind === 'fixed' ? (findDish(s, l.dishId)?.price ?? null) : platePrice(s, l.picks)
 }
 
+/**
+ * A cart line against the menu customers see that day and the current rules: a dish off that day's
+ * menu in that kind (also one hidden by CN-83), or a dish of a plate, is "No longer on sale today";
+ * a plate whose group counts break the current groups "This plate no longer fits the rules"; each
+ * shown alone, without the price change (AC60, AC269, AC271, AC288); else a price that differs from
+ * the price the customer saw last is "Price changed from X" (AC59).
+ */
+export function lineState(s: State, date: DateStr, l: Line): CartLineState {
+  const menu = findDay(s, date)?.menu
+  if (l.kind === 'fixed') {
+    if (!menu?.fixed.includes(l.dishId) || findDish(s, l.dishId)?.price == null) return 'notOnSale'
+  } else {
+    if (l.picks.some((id) => !menu?.components.includes(id))) return 'notOnSale'
+    if (!plateFits(s, l.picks)) return 'plateNotFitting'
+  }
+  return currentPrice(s, l) === l.unitPrice ? 'ok' : 'priceChanged'
+}
+
+/** A line that blocks placing until it is removed, and whose "+" is disabled (CN-87, AC280). */
+export const blocks = (st: CartLineState): boolean => st === 'notOnSale' || st === 'plateNotFitting'
+
+/** The same ready meal, or a plate with the same dishes in any order (CN-87, AC281). */
+function sameItem(a: Line, b: NewLine): boolean {
+  if (a.kind === 'fixed' || b.kind === 'fixed') return a.kind === 'fixed' && b.kind === 'fixed' && a.dishId === b.dishId
+  return [...a.picks].sort().join() === [...b.picks].sort().join()
+}
+
+/**
+ * "Add" on the day menu or the plate builder (BR-11a): the price is worked out here, never taken
+ * from the browser, on the menu customers see; the same ready meal or plate joins its line, whose
+ * price to compare with becomes the price just seen (AC281, AC284); a line never passes 99 portions
+ * (AC286).
+ */
+export function addToCart(s: State, date: DateStr, line: NewLine, newId: NewId): Result {
+  if (dayState(s, date) !== 'open') return fail(dayState(s, date) === 'pastCutoff' ? 'pastCutoff' : 'dayNotOpen')
+  const menu = findDay(s, date)?.menu
+  if (line.kind === 'fixed') {
+    if (!menu?.fixed.includes(line.dishId) || findDish(s, line.dishId)?.price == null) return fail('notOnSale')
+  } else {
+    if (line.picks.some((id) => !menu?.components.includes(id))) return fail('notOnSale')
+    // A dish is picked once (the plate builder toggles it); a request with one twice is refused.
+    if (new Set(line.picks).size !== line.picks.length || !plateFits(s, line.picks)) return fail('invalidPlate')
+  }
+  const unitPrice = currentPrice(s, line)!
+  const cart = s.carts[date] ?? []
+  const same = cart.find((l) => sameItem(l, line))
+  if ((same?.qty ?? 0) + line.qty > MAX_PORTIONS) return fail('tooManyPortions')
+  if (same) {
+    const lines = cart.map((l) => (l.id === same.id ? { ...l, qty: l.qty + line.qty, unitPrice } : l))
+    return ok({ ...s, carts: { ...s.carts, [date]: lines } }, same.id)
+  }
+  const id = newId('l')
+  return ok({ ...s, carts: { ...s.carts, [date]: [...cart, { ...line, unitPrice, id } as Line] } }, id)
+}
+
+/** How many more portions of this ready meal or plate the day's cart takes (CN-87, AC286). */
+export function portionsLeft(s: State, date: DateStr, line: NewLine): number {
+  const same = (s.carts[date] ?? []).find((l) => sameItem(l, line))
+  return MAX_PORTIONS - (same?.qty ?? 0)
+}
+
+/** A line's quantity; 0 removes it. "+" is refused on a line that blocks placing and past 99 (AC280, AC282). */
 export function setCartQty(s: State, date: DateStr, lineId: string, qty: number): Result {
   const cart = s.carts[date] ?? []
+  const line = cart.find((l) => l.id === lineId)
+  if (line && qty > line.qty) {
+    if (qty > MAX_PORTIONS) return fail('tooManyPortions')
+    const st = lineState(s, date, line)
+    if (blocks(st)) return fail(st as ErrorCode)
+  }
   const next = qty <= 0 ? cart.filter((l) => l.id !== lineId) : cart.map((l) => (l.id === lineId ? { ...l, qty } : l))
   return ok({ ...s, carts: { ...s.carts, [date]: next } })
 }
 
+/** One line of the cart as the customer saw it when tapping "Place order" (AC65, AC268). */
+export type ShownLine = { id: string; qty: number; unitPrice: number }
+
+/**
+ * After "Place order" was refused for a price change: each line whose current price differs from the
+ * price shown takes the price shown as its price to compare with, so the cart shows "Price changed
+ * from <the price just seen>"; other lines keep theirs (AC267, AC285).
+ */
+export function seePrices(s: State, date: DateStr, shown: ShownLine[]): State {
+  const seen = new Map(shown.map((x) => [x.id, x.unitPrice]))
+  const cart = (s.carts[date] ?? []).map((l) => {
+    const price = seen.get(l.id)
+    return price !== undefined && currentPrice(s, l) !== price ? { ...l, unitPrice: price } : l
+  })
+  return { ...s, carts: { ...s.carts, [date]: cart } }
+}
+
 /** A building name compared as CN-78 says: spaces at the start and end removed, case ignored. */
-const sameName = (a: string, b: string) => a.normalize('NFC').trim().toLowerCase() === b.normalize('NFC').trim().toLowerCase()
+export const sameName = (a: string, b: string) => a.normalize('NFC').trim().toLowerCase() === b.normalize('NFC').trim().toLowerCase()
 
 /**
  * A customer proposes a building (BR-16, CN-64): pending, shown only to them. Proposing again the
@@ -286,14 +386,33 @@ function usableBuilding(s: State, id: string): boolean {
   return !!b && (b.state === 'approved' || (b.state === 'pending' && b.proposedBy === s.me))
 }
 
-export function placeOrder(s: State, date: DateStr, buildingId: string, note: string, newId: NewId): Result {
+/**
+ * "Place order" of one day's cart (BR-10 – BR-12, BR-11b). `shown` is the cart as the customer saw
+ * it: lines, quantities and unit prices. Nothing is placed while a line is no longer on sale or no
+ * longer fits (AC60, AC78), when the cart changed on another device (AC268) or a price differs from
+ * the one shown (AC65); else the order is Placed at the prices shown, with the next code of that day
+ * (CN-20), and that day's cart is emptied, the other days' carts kept (AC21). Without `shown` (the
+ * prototype's earlier callers) the cart is placed at its current prices.
+ */
+export function placeOrder(s: State, date: DateStr, buildingId: string, note: string, newId: NewId, shown?: ShownLine[]): Result {
   const state = dayState(s, date)
   if (state === 'pastCutoff') return fail('pastCutoff')
   if (state !== 'open') return fail('dayNotOpen')
   const cart = s.carts[date] ?? []
   if (cart.length === 0) return fail('emptyCart')
+  const text = note.normalize('NFC').trim()
+  if ([...text].length > NOTE_MAX) return fail('noteTooLong')
+  for (const l of cart) {
+    const st = lineState(s, date, l)
+    if (blocks(st)) return fail(st as ErrorCode)
+  }
+  if (shown) {
+    const seen = new Map(shown.map((x) => [x.id, x]))
+    if (shown.length !== cart.length || cart.some((l) => seen.get(l.id)?.qty !== l.qty)) return fail('cartChanged')
+    if (cart.some((l) => currentPrice(s, l) !== seen.get(l.id)?.unitPrice)) return fail('priceChanged')
+  }
   if (!usableBuilding(s, buildingId)) return fail('buildingMissing')
-  const n = s.orders.filter((o) => o.date === date).length + 1
+  const n = (s.counters?.[date] ?? s.orders.filter((o) => o.date === date).length) + 1
   const id = newId('o')
   const order: Order = {
     id,
@@ -301,8 +420,8 @@ export function placeOrder(s: State, date: DateStr, buildingId: string, note: st
     customerId: s.me,
     date,
     buildingId,
-    note: note.trim(),
-    lines: cart,
+    note: text,
+    lines: cart.map((l) => ({ ...l, id: newId('l'), unitPrice: currentPrice(s, l)! })),
     status: 'placed',
     received: 0,
     reports: [],
@@ -316,7 +435,24 @@ export function placeOrder(s: State, date: DateStr, buildingId: string, note: st
   }
   const carts = { ...s.carts }
   delete carts[date]
-  return ok({ ...s, orders: [...s.orders, order], carts }, id)
+  const counters = s.counters ? { ...s.counters, [date]: n } : undefined
+  return ok({ ...s, orders: [...s.orders, order], carts, ...(counters ? { counters } : {}) }, id)
+}
+
+/** Orders still to be delivered: Placed, Shop confirmed, Preparing, Delivering (BR-6, CN-61). */
+export const toDeliver = (o: Order): boolean => ['placed', 'confirmed', 'preparing', 'delivering'].includes(o.status)
+
+/**
+ * Whether an order still to be delivered holds a dish (BR-6, CN-60 – CN-62, CN-87): as a ready meal
+ * (`fixed`), inside a plate (`plate`), or either; only that day's orders when a date is given.
+ */
+export function dishHeld(orders: Order[], dishId: string, kind?: 'fixed' | 'plate', date?: DateStr): boolean {
+  return orders.some(
+    (o) =>
+      toDeliver(o) &&
+      (date === undefined || o.date === date) &&
+      o.lines.some((l) => (l.kind === 'fixed' ? kind !== 'plate' && l.dishId === dishId : kind !== 'fixed' && l.picks.includes(dishId))),
+  )
 }
 
 export function reportTransfer(s: State, id: string, newId: NewId): Result {
@@ -645,9 +781,9 @@ export function timeChangedToday(s: State, b: Building): { today: number | null;
   return today === b.deliveryTime ? null : { today, next: b.deliveryTime }
 }
 
-/** A pending building nobody has as their default and no order goes to (CN-84, AC243). */
+/** A pending building nobody has as their default and no order goes to, Cancelled and Rejected ones not counted (CN-84, CN-87, AC243, AC283). */
 export function nobodyPicked(s: State, id: string): boolean {
-  return !s.customers.some((c) => c.buildingId === id) && !s.orders.some((o) => o.buildingId === id)
+  return !s.customers.some((c) => c.buildingId === id) && !s.orders.some((o) => o.buildingId === id && isActive(o.status))
 }
 
 /** Declined buildings to list on S-S5: one that an approved building has the name of is left out (CN-84, AC248). */

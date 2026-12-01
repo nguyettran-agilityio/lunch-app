@@ -172,8 +172,16 @@ export type State = {
   buildings: Building[]
   customers: Customer[]
   orders: Order[]
-  /** One cart per service day (BR-11a). */
+  /**
+   * One cart per service day (BR-11a). A cart line's `unitPrice` is the price the customer saw last,
+   * which "Price changed from X" compares with the current price (BR-11b, CN-87).
+   */
   carts: Record<DateStr, Line[]>
+  /**
+   * The last order code number of each day, from the `order_counters` row the server locked (CN-20,
+   * B83); the prototype has none and counts its orders of that day.
+   */
+  counters?: Record<DateStr, number>
   /** Time the shop tapped "Seen" on the refund reminder; hidden for one hour after (CN-53). */
   refundReminderSeen: string | null
 }

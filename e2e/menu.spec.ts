@@ -3,7 +3,7 @@
 // groups, days and settings are shared by the whole shop, so this file runs in its own project after
 // the others (B79), its tests one after the other, with dish and group names of its own ("TĐ …").
 // Each test moves the clock of its browser contexts to a week of its own far ahead (B59), so no day
-// menu left by another file shows in it. No "Add" until M3. Test names give AC ids and scenario ids
+// menu left by another file shows in it. "Add" and the cart from PR M3-1 are tested in order.spec.ts. Test names give AC ids and scenario ids
 // only (X7).
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { messages } from '@/domain/i18n'
@@ -201,25 +201,27 @@ test('AC18 AC29 AC58 AC252 Q19 D14 R1 UI-1 UI-2 U1 the "Done when" of M2: the sh
   await c.goto('/')
   await expect(c.locator('html')).toHaveAttribute('lang', 'vi')
   await expect(c.getByRole('heading', { level: 1 })).toHaveText(vi.real.hello('Khách td-a'))
-  await expect(c.getByText(vi.real.laterVersion)).toBeVisible()
-  // The header menu: "This week", "Profile", then "Sign out".
+  // From PR M3-1 ordering is on: no "comes in a later version" line (CN-87, AC277).
+  await expect(c.getByText(vi.real.laterVersion)).toHaveCount(0)
+  // The header menu: "This week", "Cart" (PR M3-1, AC289), "Profile", then "Sign out".
   await c.getByText(vi.real.accountMenu, { exact: true }).click()
   const menu = c.locator('details[open]')
   await expect(menu.getByRole('link', { name: vi.real.navWeek })).toHaveAttribute('href', '/')
+  await expect(menu.getByRole('link', { name: vi.real.navCart })).toHaveAttribute('href', '/cart')
   await expect(menu.getByRole('link', { name: vi.real.navProfile })).toHaveAttribute('href', '/profile')
   await expect(menu.getByRole('button', { name: vi.real.signOut })).toBeVisible()
   await c.getByText(vi.real.accountMenu, { exact: true }).click()
   await expect(weekDay(c, today)).toContainText(vi.week.open('11:00'))
   await expect(weekDay(c, later)).toContainText(vi.week.open('10:30'))
   for (const d of [1, 3, 4, 5, 6]) await expect(weekDay(c, addDays(today, d))).toContainText(vi.week.noMenu)
-  // A day: the photo, the drawing and the plain rice bowl (AC58, UI-1), A–Z, no "Add".
+  // A day: the photo, the drawing and the plain rice bowl (AC58, UI-1), A–Z, with "Add" from PR M3-1.
   await weekDay(c, today).click()
   await expect(c).toHaveURL(new RegExp(`/day\\?d=${today}$`))
   expect(await meals(c)).toEqual(['TĐ Ấp chả', 'TĐ Bún bò', 'TĐ Cơm gà'])
   await expect(c.locator('[data-day-meal="TĐ Cơm gà"] img[data-photo]')).toBeVisible()
   await expect(c.locator('[data-day-meal="TĐ Bún bò"] svg[data-dish="d-bunbo"]')).toBeVisible()
   await expect(c.locator('[data-day-meal="TĐ Ấp chả"] svg[data-dish=""]')).toBeVisible()
-  await expect(c.getByRole('button', { name: vi.day.add, exact: true })).toHaveCount(0)
+  await expect(c.getByRole('button', { name: vi.day.add, exact: true })).toHaveCount(3)
   // A plate whose price changes with each pick (BR-8, UI-2).
   await c.getByRole('link', { name: vi.day.buildCta }).click()
   await expect(c).toHaveURL(new RegExp(`/plate\\?d=${today}$`))
@@ -231,7 +233,7 @@ test('AC18 AC29 AC58 AC252 Q19 D14 R1 UI-1 UI-2 U1 the "Done when" of M2: the sh
   await expect(price(c)).toHaveText('50.000 ₫')
   await pick(c, 'TĐ Ấp chả').click()
   await expect(price(c)).toHaveText('40.000 ₫')
-  await expect(c.getByRole('button', { name: vi.plate.add })).toHaveCount(0)
+  await expect(c.getByRole('button', { name: vi.plate.add })).toBeVisible()
   // English with the VI/EN switch: the app's text changes, a dish with an English name shows it, one
   // without keeps its name, and the choice is remembered after a reload (AC18, AC29).
   await c.goto(`/day?d=${today}`)
@@ -244,7 +246,7 @@ test('AC18 AC29 AC58 AC252 Q19 D14 R1 UI-1 UI-2 U1 the "Done when" of M2: the sh
   expect(await meals(c)).toEqual(['TĐ Ấp chả', 'TĐ Cơm gà', 'TD Hue beef noodles'])
   await c.goto('/')
   await expect(c.getByRole('heading', { level: 1 })).toHaveText(en.real.hello('Khách td-a'))
-  await expect(c.getByText(en.real.laterVersion)).toBeVisible()
+  await expect(c.getByText(en.real.laterVersion)).toHaveCount(0)
   await a.context.close()
 })
 
@@ -425,6 +427,6 @@ test('AC259 U8 a customer with a phone number and no name is greeted by the numb
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     vi.real.hello(`${a.phone.slice(0, 4)} ${a.phone.slice(4, 7)} ${a.phone.slice(7)}`),
   )
-  await expect(page.getByText(vi.real.laterVersion)).toBeVisible()
+  await expect(page.getByText(vi.real.laterVersion)).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 2, name: vi.week.title })).toBeVisible()
 })

@@ -9,6 +9,7 @@ import { Suspense } from 'react'
 import { Loading } from '@/components/Loading'
 import { RealShell } from '@/components/RealShell'
 import { isProfileComplete } from '@/domain/account'
+import { shopWeek } from '@/domain/days'
 import { ProfileForm } from '@/screens/account/ProfileForm'
 import { firstParam } from '@/screens/account/AccountPage'
 import { mailWait } from '@/server/auth/accounts'
@@ -16,7 +17,7 @@ import { getAuthProvider } from '@/server/auth/provider'
 import { now } from '@/server/clock'
 import { getDb } from '@/server/db/client'
 import { buildings, profiles } from '@/server/db/schema'
-import { loadProfileState } from '@/server/load'
+import { loadCarts, loadProfileState } from '@/server/load'
 import { getLang } from '@/server/session'
 
 export default function Page({ searchParams }: PageProps<'/profile'>) {
@@ -42,8 +43,14 @@ async function Profile({ searchParams }: { searchParams: PageProps<'/profile'>['
   const state = await loadProfileState(db, { me: user.id, lang, clock })
   const declined = b?.state === 'declined' ? b.name : null
   const pendingWait = p.pendingEmail ? await mailWait(db, p.pendingEmail, clock.date) : 0
+  // "Cart" in the header with the portions of the carts of the 7 days (CN-87, AC289).
+  const carts = await loadCarts(db, user.id)
+  const week = shopWeek(clock.today)
+  const cartCount = Object.entries(carts)
+    .filter(([date]) => week.includes(date))
+    .reduce((n, [, lines]) => n + lines.reduce((k, l) => k + l.qty, 0), 0)
   return (
-    <RealShell lang={lang} signedIn>
+    <RealShell lang={lang} signedIn cartCount={cartCount}>
       <ProfileForm
         lang={lang}
         state={state}

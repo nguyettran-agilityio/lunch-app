@@ -5,10 +5,11 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import * as rules from '@/domain/dishes'
+import { dishHeld } from '@/domain/logic'
 import type { Clock, DishGroup, Lang } from '@/domain/types'
 import { inTransaction, type AnyDb } from '@/server/db/client'
 import { dishes, shopSettings } from '@/server/db/schema'
-import { loadBasePrice, loadShopState } from '@/server/load'
+import { loadBasePrice, loadOrdersToDeliver, loadShopState } from '@/server/load'
 import { saveState } from '@/server/save'
 import type { StorageProvider } from '@/server/storage/provider'
 
@@ -60,9 +61,17 @@ export async function saveDish(deps: ShopDeps, input: rules.DishInput): Promise<
     answer = await inTransaction(deps.db, async (tx) => {
       if (input.id) await tx.select({ id: dishes.id }).from(dishes).where(eq(dishes.id, input.id)).for('update')
       const before = await loadShopState(tx, deps.ctx)
-      oldPhoto = before.dishes.find((d) => d.id === input.id)?.photoPath ?? null
+      const was = before.dishes.find((d) => d.id === input.id)
+      oldPhoto = was?.photoPath ?? null
       const r = rules.saveDish(before, input, () => randomUUID())
-      if (!r.ok) return { ok: false as const, fields: r.fields, reloadGroups: r.reloadGroups }
+      // Taking the dish out of a kind an order still to be delivered holds it in: refused, with any
+      // message under a field as well (BR-6, CN-87, AC272, AC287).
+      const held = was ? await loadOrdersToDeliver(tx) : []
+      const guard = rules.kindCleared(was, input, (kind) => dishHeld(held, was!.id, kind))
+      if (!r.ok || guard) {
+        const fields: rules.DishErrors = { ...(r.ok ? {} : r.fields), ...(guard ? { form: 'dishInActiveOrders' as const } : {}) }
+        return { ok: false as const, fields, reloadGroups: !r.ok && r.reloadGroups }
+      }
       await saveState(tx, before, r.state)
       return { ok: true as const, id: r.id }
     })
@@ -77,10 +86,14 @@ export async function saveDish(deps: ShopDeps, input: rules.DishInput): Promise<
   return answer
 }
 
-/** "Stop selling" and "Sell again" (CN-80); not guarded by orders until M3 (AC63). */
-export async function setDishActive(deps: ShopDeps, id: string, active: boolean): Promise<{ ok: boolean }> {
+/**
+ * "Stop selling" and "Sell again" (CN-80). "Stop selling" is refused while an order still to be
+ * delivered, of any day, holds the dish (BR-6, CN-60, CN-61, AC63).
+ */
+export async function setDishActive(deps: ShopDeps, id: string, active: boolean): Promise<{ ok: boolean; error?: 'dishInActiveOrders' }> {
   return inTransaction(deps.db, async (tx) => {
     await tx.select({ id: dishes.id }).from(dishes).where(eq(dishes.id, id)).for('update')
+    if (!active && dishHeld(await loadOrdersToDeliver(tx), id)) return { ok: false, error: 'dishInActiveOrders' as const }
     const before = await loadShopState(tx, deps.ctx)
     const r = rules.setDishActive(before, id, active)
     if (!r.ok) return { ok: false }

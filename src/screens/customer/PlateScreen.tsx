@@ -7,8 +7,10 @@ import { DishArt, PlateArt } from '@/components/art'
 import { DayLabel } from '@/components/parts'
 import { Button, Notice, QtyStepper, cx } from '@/components/ui'
 import {
+  MAX_PORTIONS,
   byShownName,
   customerChangeBlock,
+  type ErrorCode,
   dayState,
   dishName,
   findDay,
@@ -28,19 +30,26 @@ import { useActions, useApp } from '@/screens/app'
 export function PlateScreen() {
   const params = useSearchParams()
   const router = useRouter()
-  const { s, m, money, href, photoOf, ordering } = useApp()
+  const { s, m, money, href, photoOf, ordering, profileComplete } = useApp()
   const { addPlateToDraft, addToCart, pending } = useActions()
   // With ?order=<id> the plate goes into that order's edit in progress (CN-23, CN-29) instead of the cart.
   const order = s.orders.find((o) => o.id === params.get('order') && o.customerId === s.me)
   const date = order?.date ?? params.get('d') ?? ''
   const back = href(order ? `/order?id=${order.id}` : `/day?d=${date}`)
-  const [picks, setPicks] = useState<string[]>([])
+  // `?picks=` keeps the dishes picked across the trip to the profile (CN-87, AC290).
+  const [picks, setPicks] = useState<string[]>(() =>
+    (params.get('picks') ?? '').split(',').filter((id) => findDay(s, date)?.menu?.components.includes(id)),
+  )
   const [qty, setQty] = useState(1)
+  const [refused, setRefused] = useState<{ error: ErrorCode; left?: number } | null>(null)
   const day = findDay(s, date)
   const components = day?.menu?.components ?? []
   const counts = groupCounts(s, picks)
   const price = platePrice(s, picks)
   const valid = plateValid(s, date, picks)
+  // Portions of this same plate already in the cart, for "2 more can be added" (CN-87, AC286).
+  const key = [...picks].sort().join()
+  const inCart = (s.carts[date] ?? []).reduce((n, l) => n + (l.kind === 'plate' && [...l.picks].sort().join() === key ? l.qty : 0), 0)
   const open = order ? customerChangeBlock(s, order) === null : dayState(s, date) === 'open'
 
   const toggle = (dishId: string, groupId: string) => {
@@ -130,7 +139,8 @@ export function PlateScreen() {
           {ordering && (
             <div className="mt-2 flex items-center justify-between gap-2 sm:mt-4 sm:gap-3">
               <span className="flex items-center gap-2 text-[15px] font-medium">
-                <span className="max-sm:sr-only">{m.plate.qty}</span> <QtyStepper value={qty} onChange={setQty} min={1} />
+                <span className="max-sm:sr-only">{m.plate.qty}</span>{' '}
+                <QtyStepper value={qty} onChange={setQty} min={1} max={MAX_PORTIONS} disabled={!open} />
               </span>
               <Button
                 disabled={pending || !valid || !open}
@@ -140,13 +150,25 @@ export function PlateScreen() {
                     if (r.ok) router.push(back)
                     return
                   }
+                  // An incomplete profile goes to the profile first and back, the picks kept (BR-15, AC278, AC290).
+                  if (profileComplete === false)
+                    return router.push(`/profile?next=${encodeURIComponent(`/plate?d=${date}&picks=${picks.join(',')}`)}`)
+                  setRefused(null)
                   const r = await addToCart(date, { kind: 'plate', picks, qty, unitPrice: price })
                   if (r.ok) router.push(back)
+                  else setRefused({ error: r.error, left: r.left })
                 }}
               >
                 {order ? m.detail.plateToOrder : m.plate.add}
               </Button>
             </div>
+          )}
+          {refused && (
+            <p role="alert" className="mt-2 text-sm font-medium text-chili">
+              {refused.error === 'tooManyPortions'
+                ? m.cart.tooMany(refused.left ?? Math.max(0, MAX_PORTIONS - inCart))
+                : m.errors[refused.error]}
+            </p>
           )}
           {problems.length > 0 && <p className="mt-2 text-sm sm:mt-3 font-medium text-chili">{problems.join(' · ')}</p>}
         </div>

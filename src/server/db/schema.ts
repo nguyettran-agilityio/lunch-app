@@ -8,6 +8,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -200,3 +201,110 @@ export const shopSettings = pgTable(
     check('shop_settings_base_price', sql`${t.basePrice} IS NULL OR ${t.basePrice} >= 0`),
   ],
 ).enableRLS()
+
+// Carts and orders (plan.md section 2, PR M3-1, CN-87, B83).
+export const lineKindEnum = pgEnum('line_kind', ['fixed', 'plate'])
+export const orderStatusEnum = pgEnum('order_status', [
+  'placed',
+  'confirmed',
+  'preparing',
+  'delivering',
+  'delivered',
+  'rejected',
+  'cancelled',
+])
+export const refundReasonEnum = pgEnum('refund_reason', ['cancel', 'edit', 'reject', 'closedDay', 'building'])
+export const historyKindEnum = pgEnum('history_kind', ['status', 'edit', 'reportMissing'])
+
+// One line of a customer's cart of one day (BR-11a): a ready meal (`dish_id`) or a plate (`picks`).
+// `added_price` is the price the customer saw last, for "Price changed from X" (BR-11b, CN-87, B83).
+export const cartLines = pgTable(
+  'cart_lines',
+  {
+    id: uuid('id').primaryKey(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => profiles.id),
+    date: date('date', { mode: 'string' }).notNull(),
+    kind: lineKindEnum('kind').notNull(),
+    dishId: uuid('dish_id').references(() => dishes.id),
+    picks: uuid('picks')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    qty: integer('qty').notNull(),
+    addedPrice: integer('added_price').notNull(),
+    position: integer('position').notNull(),
+  },
+  (t) => [
+    index('cart_lines_customer_date_idx').on(t.customerId, t.date),
+    // At most 99 portions of a line (CN-87).
+    check('cart_lines_qty', sql`${t.qty} BETWEEN 1 AND 99`),
+  ],
+).enableRLS()
+
+// The last sequence number of a day's order codes (CN-20), locked while placing (B20, B83).
+export const orderCounters = pgTable('order_counters', {
+  date: date('date', { mode: 'string' }).primaryKey(),
+  last: integer('last').notNull(),
+}).enableRLS()
+
+// An order (section 4, plan.md section 2). The code comes back a year later (LA1202001 of 2026 and
+// of 2027), so only the day and its code are unique (CN-87, B83).
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').primaryKey(),
+    code: text('code').notNull(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => profiles.id),
+    date: date('date', { mode: 'string' }).notNull(),
+    buildingId: uuid('building_id')
+      .notNull()
+      .references(() => buildings.id),
+    note: text('note').notNull().default(''),
+    status: orderStatusEnum('status').notNull(),
+    received: integer('received').notNull().default(0),
+    missing: integer('missing')
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
+    endReason: refundReasonEnum('end_reason'),
+    kept: boolean('kept').notNull().default(false),
+    shopNote: text('shop_note').notNull().default(''),
+    refundTo: jsonb('refund_to'),
+    placedAt: timestamp('placed_at', { withTimezone: true }).notNull(),
+    // Increased on every write (BR-28a, plan.md section 1.3).
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [unique('orders_date_code_unique').on(t.date, t.code), index('orders_date_placed_at_idx').on(t.date, t.placedAt)],
+).enableRLS()
+
+// The lines of an order, with the unit price kept from when it was placed (BR-6).
+export const orderLines = pgTable('order_lines', {
+  id: uuid('id').primaryKey(),
+  orderId: uuid('order_id')
+    .notNull()
+    .references(() => orders.id),
+  kind: lineKindEnum('kind').notNull(),
+  dishId: uuid('dish_id').references(() => dishes.id),
+  picks: uuid('picks')
+    .array()
+    .notNull()
+    .default(sql`'{}'::uuid[]`),
+  qty: integer('qty').notNull(),
+  unitPrice: integer('unit_price').notNull(),
+  position: integer('position').notNull(),
+}).enableRLS()
+
+// The history of an order (CN-32): the same shapes as `HistoryEntry` of domain/types.ts in `data`.
+export const orderHistory = pgTable('order_history', {
+  id: uuid('id').primaryKey(),
+  orderId: uuid('order_id')
+    .notNull()
+    .references(() => orders.id),
+  at: timestamp('at', { withTimezone: true }).notNull(),
+  kind: historyKindEnum('kind').notNull(),
+  data: jsonb('data').notNull(),
+}).enableRLS()
